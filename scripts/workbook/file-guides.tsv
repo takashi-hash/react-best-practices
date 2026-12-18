@@ -1,0 +1,42 @@
+package.json	使うライブラリと実行コマンドを決める	scripts は端末から呼ぶ仕事の名前です。たとえば dev の右にある vite が npm run dev で起動します。dependencies には画面が使うライブラリ、devDependencies には生成・検査などの道具が並びます。
+package-lock.json	全員が同じ組み合わせを入れられるようにする	この枠では長いロックファイルを圧縮した形から復元します。ファイルができたら、この章の npm ci が内容を読みます。圧縮文字列をソースコードとして読む必要はありません。
+.gitignore	自動生成できるものをGitの対象から外す	node_modules は依存を入れると再作成されます。package-lock.json はGitに残し、導入した中身そのものは送らないための設定です。
+tsconfig.json	型検査に渡すファイルとルールをそろえる	include に src があるので、名簿のファイルも検査対象です。strict は厳密に型を調べる指定で、noEmit は検査時に配布用ファイルを書き出さない指定です。
+vite.config.ts	画面の起動と部品テストの環境を作る	Reactの記法を扱うプラグインを登録します。test.environment の jsdom は、ブラウザを丸ごと開かずに入力欄やボタンを扱えるテスト環境です。
+index.html	ブラウザの入口を一つ用意する	id が root の要素にReactが画面を描きます。script の読み込み先は後で作る src/main.tsx です。今は依存の導入まで進めます。
+contracts/openapi.json	名簿APIに送る値と受け取る値を書く	まず /api/users の post を探します。operationId が addUser、requestBody が入力、responses の 200 が成功した返事です。同じユーザーの形は components.schemas にまとめています。
+orval.config.ts	契約をどの通信関数に変換するか指定する	input のJSONを読み、output.target にTypeScriptを生成します。client の fetch はブラウザの通信機能です。次の npm run generate 後に保存先で addUser を探せます。
+src/features/auth/schemas/sessionSchema.ts	ログイン状態の返事が正しい形か確かめる	認証状態は true または false です。たとえば文字列の "false" が返ってきても、正しい形式として取り込まない条件をここに書きます。
+src/features/auth/api/authApi.ts	ログイン・ログアウト・復元の返事を判定する	loginSession は入力を生成関数 login に渡します。200なら本文をスキーマで確認し、失敗番号ならそこで止めます。このファイルを読めば通信の成否を何で決めるかが分かります。
+src/features/auth/hooks/useSession.ts	状態を覚える場所を画面間で共有する	signIn の await は認証の返事を待つところです。返った authenticated を setState で共有し、ルーターやページが同じ状態を読めるようにします。
+src/features/auth/components/LoginForm.tsx	二つの入力を集め、正しければ親へ渡す	register がメール欄とパスワード欄に名前を付けます。handleSubmit が値を検査してから onLogin を呼びます。誤った形式なら画面内に入力案内が出ます。
+src/features/auth/index.ts	認証機能の公開入口を決める	ほかの画面はこの入口から LoginForm や signIn を使います。内部のフォルダを移すときは、この出口の名前を保てるかを先に考えます。
+src/pages/LoginPage.tsx	フォームの送信と認証処理をつなぐ	フォームから来た値で signIn を実行し、失敗時は error に文言を入れます。フォームが受け取るのは表示用の文言なので、単体でもその状態を作れます。
+src/features/auth/api/authApi.test.ts	返事が200でも本文がおかしい場合を試す	fetch の代わりに文字列の "false" を返すテストです。getSession が失敗を返せば、真偽値と文字列を取り違えずに済みます。
+src/features/auth/components/LoginForm.test.tsx	未入力でボタンを押す利用者を再現する	記録用の関数を渡してからボタンを押します。エラーが見えることと、ログイン処理が一度も呼ばれないことを両方確かめます。
+src/features/users/schemas/userSchema.ts	名簿の入力と保存済みの人を区別する	name は前後の空白を取り、最低1文字、email はメール形式です。応答用の userResponseSchema には受信後に人を識別するための id を追加します。
+src/features/users/api/usersApi.ts	一人の追加・編集と一覧の応答を受け取る	saveUser で id がなければ addUser、あれば editUser を呼びます。成功番号と本文の両方が正しい場合だけ、保存済みの人を呼び出し元へ返します。
+src/features/users/queries/usersQueries.ts	名簿の取得方法に名前札を付ける	queryKey の users が一覧の名前札、queryFn が実際に読みに行く関数です。ページはこの設定を渡して結果を受け取ります。
+src/features/users/queries/usersMutations.ts	保存に成功したら古い一覧を読み直す	mutationFn に保存関数、onSuccess に成功後の処理を渡します。無効化する名前札は一覧と同じ usersQuery.queryKey です。
+src/features/users/components/UserForm.tsx	追加と編集で同じ入力欄を使う	initial があればその人の名前とメールで開始し、新規なら空欄です。保存は有効な入力を親へ渡し、キャンセルは値を保存せずに閉じるよう親へ知らせます。
+src/features/users/index.ts	ページから使える名簿機能を並べる	この入口が外に渡すのはフォーム、取得設定、保存処理、型などです。個々の通信関数の場所をページに覚えさせずに済みます。
+src/pages/UsersPage.tsx	検索欄・一覧・編集フォームを一画面に組む	search は検索語、editor は選んだ人です。rows は一覧と検索語から計算します。最後に onSuccess で編集を閉じる箇所と、失敗の文言が出る箇所を見比べます。
+src/features/users/api/usersApi.test.ts	IDが欠けた返事を失敗にできるか試す	一覧取得と保存で、IDを省いたデータを返します。HTTPの成功だけでその人を画面に渡してしまうと、この二つのテストで気付けます。
+src/app/mocks/browser.ts	名簿の保存先をブラウザ内に用意する	http.get、post、put のどれが呼ばれたかで処理を選びます。put では認証と入力を調べ、IDが一致する一人だけ更新して返します。
+src/app/providers/AppProviders.tsx	内側の画面が共通の保管場所とルーターを使えるようにする	children は内側に置かれた画面です。同じQueryClientを使うように包み、その内側にブラウザのURLを扱うBrowserRouterを置きます。
+src/app/router/guards/RequireAuth.tsx	未ログインのときだけ行き先を切り替える	authenticated が真なら Outlet に内側の画面を表示します。偽なら Navigate が /login に移します。ここはブラウザ側の案内を決める箇所です。
+src/app/router/AppRoutes.tsx	URLに対応する画面を登録する	/users の外側に RequireAuth と AppLayout があります。外側の条件がそろったときに、その共通枠の中で UsersPage を開きます。
+src/layouts/AppLayout.tsx	共通枠からログアウトできるようにする	ログアウト成功後に client.clear() で以前の一覧のキャッシュを消します。Outlet には今開いている子ページが入ります。
+src/shared/observability/reportWebVitals.ts	描画や操作の計測結果を記録する	onCLS、onINP、onLCP は値が報告されたら report を呼ぶ登録です。値は console.debug に出すので、計測するときはConsoleのVerboseを有効にします。
+src/shared/styles/app.css	狭い画面でも名前・メール・編集を読めるようにする	名簿の li に文字とボタンを左右に並べ、span の overflow-wrap で長いメールを折り返します。--accent はボタンで共用する色です。
+src/main.tsx	模擬API、セッション、画面の順で起動する	await worker.start() の次に await restoreSession() があります。最初の通信を受ける相手が先に用意され、認証状態が分かってから最初の画面を描けます。
+.storybook/main.ts	見本を探す場所をStorybookに教える	stories のパターンが src 以下の .stories.tsx を集めます。次に作るLoginFormの見本も、アプリの入口に追加せず左の一覧に現れます。
+.storybook/preview.ts	見本にも実際の画面のスタイルをかける	共通の app.css を読みます。アプリと見本のボタンの色や幅を、同じ条件で比較できるようになります。
+src/features/auth/components/LoginForm.stories.tsx	通常と認証失敗を別々に開けるようにする	Default は通常、Rejected は error に失敗文言を渡す例です。ログイン処理を実行しなくても、失敗時の文字と配置が確認できます。
+eslint.config.js	コードで避けたい書き方を検査する	どのファイルを調べ、どのルールを使うかを決めます。npm run lint がこの設定で動きます。生成されたファイルを人が書いた実装と区別します。
+.dependency-cruiser.cjs	ファイル間で許す読み込み方向を決める	from が参照元、to が参照先です。shared が特定の画面を知ったり、ページが機能の内部に直接入ったりしたら npm run arch が報告します。
+knip.json	別の入口を含めて未使用ファイルを探す	アプリの main.tsx から使うもののほか、Storybookが読む見本も利用中です。entry に両方を含める理由を確認します。
+playwright.config.ts	テストが操作するブラウザと実行先を決める	webServer がビルド済みアプリをローカル配信し、baseURL がテストで開く住所です。画像を比較しやすいよう viewport で画面の幅・高さを固定します。
+tests/e2e/users/directory.spec.ts	利用者の操作で正常系と再試行を確かめる	一つ目はログイン・検索・編集・ログアウトを通します。二つ目は下書きが残る失敗を再現し、もう一度保存して一覧に反映されるまで確かめます。
+tests/e2e/users/directory.spec.ts-snapshots/login-darwin.png	比較用のログイン画面を用意する	画像の正確な復元用に、この枠は圧縮データを使います。Playwrightは同じ表示条件で撮った今回の画面と、この基準画像を見比べます。
+.github/workflows/quality.yml	GitHubで同じ検査を実行する	on は始めるきっかけ、jobs の verify は実行する仕事、steps はその順番です。npm ci からE2Eまで、手元で成功した工程を別の環境でも確かめます。

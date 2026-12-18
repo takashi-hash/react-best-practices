@@ -1,0 +1,50 @@
+README	architecture/brief	何から学ぶ？	名簿の操作を一つ選び、必要な設計・実装・確認を順にたどります。この一覧にある全ツールを最初に入れる必要はありません。
+development-lifecycle/README	architecture/brief	修正したらどこへ戻る？	仕様を決めて小さく実装し、確認結果を次の変更へ戻すのが一周です。保存失敗で入力が消えたら、フォームが残るという受け入れ条件に戻ります。
+development-lifecycle/01-requirements	architecture/brief	「ログインできる」をどう確かめる？	未認証で /users を開くと /login へ移る、と入口・操作・観測結果を決めます。失敗時も同じ形で書きます。
+behavior-driven-development	architecture/brief	誰が読んでも同じ成功を判定できる？	「未認証で」「名簿を開くと」「ログイン画面が出る」。Given／When／Then はこの三つをそろえる書き方です。
+architecture	architecture/map	入力条件が変わったらどこから直す？	users のスキーマを開きます。URLのアクセス条件なら router を開きます。変更理由を別にすると変更範囲を予測できます。
+architecture-decision-records	architecture/map	なぜこの構成か後から分かる？	例えば検索を端末側にした理由と、件数増加時にサーバー検索を再検討する条件を短く残すのが設計判断記録です。
+development-lifecycle/02-design	architecture/map	フォルダを作る前に決めることは？	下書きはフォーム、保存済み一覧はQuery、編集対象はページ。所有者を決めてからファイル名を選びます。
+dependency-management	spa/setup	他の開発者のPCでも同じ依存になる？	package.json とロックファイルを一緒に管理し、npm ci で復元します。更新時は生成・テスト・ビルドを一組で確認します。
+development-lifecycle/03-api-contract	spa/api	サーバーの完成前に何を合意する？	リクエストの形だけでなく成功・失敗の応答も決めます。名簿では成功時に更新済みユーザー、未認証なら401を想定します。
+react-router	spa/router	名簿のURLに直接アクセスしたら？	RouterがURLを照合し、RequireAuthが認証状態を読みます。認証済みなら子ルート、未認証ならログイン画面に進みます。
+development-lifecycle/05-integration	spa/router	部品テストが通っても起動順を調べる理由は？	セッション確認の通信を受けるMSWを先に起動します。準備が終わってからルートを描画して部品をつなぎます。
+error-handling	spa/retry	入力ミスと保存失敗はどこで区別する？	前者は送信前の入力検証、後者は通信後のステータス判定です。エラーの位置を変えれば、利用者も何を直すか判断できます。
+responsive-layout	spa/walk	狭い画面で長いメールが切れたら？	表示幅を縮めて横スクロールとボタンの押しやすさを確認します。長い文字列の折り返しや列の縮小を調整します。
+design-tokens	spa/walk	全フォームの強調色をそろえて変えるには？	共通の意味を持つ色に名前を付け、利用側から参照します。たまたま同じ色でも用途が違えば別の値にできます。
+development-lifecycle/04-ui-development	spa/test	見本で通常表示だけ確認すれば十分？	入力不足やサーバー拒否などの状態も並べて、文字の折り返しと操作を確認します。
+development-lifecycle/06-quality	spa/test	どこから失敗を調べる？	型・依存・部品・ブラウザの順に検査範囲が変わります。最初に失敗したコマンドを単独で実行します。
+state-management	architecture/owners	検索結果をもう一つのstateに入れる？	取得済み一覧と検索語から計算できるため、二重に保存すると更新漏れの原因になります。
+component-design-patterns	architecture/owners	子コンポーネントはどこまで決める？	UserForm は入力を集めて親に渡します。保存後にどの画面を見せるかは編集対象を持つ親が決めます。
+dependency-injection	architecture/owners	フォームのテストで本物の保存処理が必要？	onSave を親から受け取れば、テストは呼ばれたかを記録する関数に替えられます。差し替えたい境界だけを引数にします。
+functions-and-constants	architecture/sequence	二つの上限が偶然20なら共有する？	変更理由を考えます。名簿の表示件数と履歴の保存件数が別の仕様なら、別々に管理します。
+api-contract-first	spa/api	画面とAPIでメール欄の名前がずれたら？	OpenAPIに先に項目名と型を定義し、画面・通信・モックが照合できる基準を一つにします。
+api-code-generation	spa/api	生成ファイルの修正が消えるのはなぜ？	契約から作り直すファイルだからです。項目を変えるなら契約を変更し、再生成して呼び出し側の型検査を行います。
+typescript	spa/api	型の合うはずのAPIから違う値が返ったら？	TypeScriptは実行前のコードを検査します。ネットワーク越しの応答は受け取った時点でスキーマでも確かめます。
+mock-driven-development	spa/api	サーバーなしで失敗を試せる？	実際の画面からHTTP要求を送り、MSWで応答を差し替えます。フォームを作り直さず成功と401を比較できます。
+hooks	spa/auth	検索用Hookを二度呼ぶと同じ値になる？	内部のuseStateは呼び出しごとに独立します。入力欄と一覧で検索語を共有するなら共通の親に持ちます。
+authentication	spa/auth	再読み込みで未ログインに戻らないのはなぜ？	起動時に現在のセッションを確認し、ストアへ復元してから画面を選びます。
+security	spa/auth	保護ページを隠せばデータも守れる？	ルートガードは画面の案内です。通信側でも認証を確認し、未認証の一覧取得は401にします。この教材のMSW認証は動作を試す模擬実装です。
+zod	spa/users	空白だけの名前は登録できる？	入力を整形して長さを検証します。利用者の入力と外部から届いた応答では、検証すべき境界も異なります。
+react-hook-form	spa/users	保存に失敗した入力をどう残す？	フォームが下書きを保持します。送信中は二重送信を防ぎ、成功が分かるまでは閉じません。
+tanstack-query	spa/users	保存したのに一覧が古いのはなぜ？	保存成功後、usersQuery と同じキーで一覧を無効化し、最新の応答を取り直す必要があります。
+rendering	spa/users	検索しても編集対象の人を取り違えない方法は？	行の識別には安定したIDを使います。フォームのキーを対象IDにすると、別の人に切り替えた際は下書きを初期化できます。
+colocation	spa/users	ログインフォームの変更時に何を一緒に開く？	フォーム、表示見本のStory、入力を確かめるテストです。同じ部品の変更で参照するものを近くに置きます。
+component-driven-development	spa/test	ページ全体を作る前に何を確かめる？	ログインフォーム単体に初期値やエラーを渡して状態を見比べ、ページに組み込む前に振る舞いを固めます。
+storybook	spa/test	失敗画面を何度も再現するには？	Rejected のようなStoryでエラーを渡せば、毎回ログインに失敗する手間を省いて表示を確認できます。
+design-system	spa/test	画面ごとに保存ボタンの意味が違ったら？	通常・送信中・無効の状態と操作をそろえ、代表的な表示をStoryに残します。
+accessibility	spa/test	マウスを使わずに保存できる？	Tabで名前・メール・保存へ移動し、ラベルとエラーを確認します。自動検査で見つからない操作上の問題もあります。
+test-driven-development	spa/test	どのテストから書けばよい？	まず「空欄で送信してもログイン処理が呼ばれない」を失敗するテストにし、最小の修正で通してから整理します。
+testing	spa/test	フォーム内部の変数を調べる必要はある？	利用者と同じくボタンを押し、通知の表示と送信されなかったことを検証します。
+contract-testing	spa/test	型生成だけでAPIの互換性は確かめられる？	実際の応答が合意した仕様に適合するかが別途必要です。教材の応答検証と、本物の提供者との契約テストを区別します。
+playwright	spa/test	認証から編集までがつながっているかどう調べる？	実ブラウザでログインし、編集して再読み込み後の一覧を確認します。
+visual-regression-testing	spa/test	入力は動くがボタンが見切れたら？	基準画像との差分を確認します。差分を見て意図した変更だと判断した場合に基準画像を更新します。
+architecture-enforcement	spa/test	依存ルールをレビュー以外でも確かめるには？	npm run arch が import の方向を検査します。shared から pages を読むと共通処理が特定の画面に依存します。
+dead-code-detection	spa/test	使わなくなったファイルをどう見つける？	Knipが示した候補について設定やStoryからの参照も確認し、削除後にビルドとテストを回します。
+performance	architecture/measure	保存ボタンの反応が遅い原因は？	押した直後の描画が遅いのか、APIの返事を待っているのかを分けて測ります。対策する場所が変わります。
+memoization	architecture/measure	毎回の検索計算にuseMemoが必要？	入力時の遅さを測り、繰り返しが負担になっている場合に検討します。正しさはメモ化なしで成立させます。
+observability	architecture/measure	実利用者が遅さを感じる場面をどう探す？	表示・応答・ずれの指標を分けます。名簿SPAはコンソール計測までで、収集先や例外追跡は拡張です。
+development-lifecycle/08-observability	architecture/measure	計測後に次の改善をどう選ぶ？	表示がずれた場面を再現し、変更前後を同じ条件で比較します。数値と操作を結び付けて次の課題にします。
+feature-flags	spa/ci	デプロイした機能を一部だけに公開したいときは？	公開条件を切り替える仕組みを検討します。導入時に両状態の検証と不要になったフラグの撤去を決めます。名簿SPAへの追加は任意です。
+ci-cd	spa/ci	手元では成功したのにCIで失敗したら？	コミットしたファイルだけで依存を復元できるか、生成差分と最初に失敗したステップを確認します。
+development-lifecycle/07-release	spa/ci	緑のCIで一般公開も済んだ？	このワークフローはビルドと品質の確認までです。公開先への配信と戻し方は別の工程になります。

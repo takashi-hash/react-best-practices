@@ -1,0 +1,88 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+  color: #20323a;
+  background: #f2f6f5;
+  --accent: #17584f;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 48rem;
+  margin: clamp(1rem, 6vw, 5rem) auto;
+  padding: 1.5rem;
+}
+form,
+li {
+  background: white;
+  border: 1px solid #c5d2cf;
+  border-radius: 0.7rem;
+  padding: 1.25rem;
+}
+form {
+  max-width: 30rem;
+  margin: 1rem auto;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+dialog {
+  width: min(28rem, 90vw);
+  color: inherit;
+  border: 1px solid #647875;
+  border-radius: .7rem;
+  padding: 1.4rem;
+}
+dialog h2 { margin-top: 0; }
+dialog button { margin: .2rem 0; }
+dialog::backdrop { background: #20323a66; }
+label {
+  display: block;
+  font-weight: 600;
+  margin: 0.8rem 0;
+}
+input {
+  display: block;
+  font: inherit;
+  width: 100%;
+  padding: 0.55rem;
+  border: 1px solid #647875;
+  border-radius: 0.35rem;
+}
+button {
+  font: inherit;
+  background: var(--accent);
+  color: white;
+  border: 0;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  cursor: pointer;
+}
+header,
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+li span {
+  overflow-wrap: anywhere;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li + li {
+  margin-top: 0.6rem;
+}
+[role="alert"] {
+  color: #942b20;
+}

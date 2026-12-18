@@ -1,0 +1,1182 @@
+<div id="react-design-decisions" lang="ja">
+  <style>
+    #react-design-decisions { container-type: inline-size; --unit: 1rem; --foreground: #19283f; --background: #f6f9fe; --wire: #839cbe; --ink: #305589; --viz-series-1: #3668cb; font-size: 1rem; line-height: 1.72; color: var(--body); margin-bottom: 2.25rem; }
+    #react-design-decisions .intro { max-width: 49em; margin: 0 0 1.15rem; font-size: 1.06rem; }
+    #react-design-decisions .stop .text-small { overflow-wrap: anywhere; max-width: 100%; }
+    #react-design-decisions .routes { border: 0; min-width: 0; padding: 0; margin: .8rem 0 .35rem; }
+    #react-design-decisions .routes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #react-design-decisions .route-note { margin: .25rem 0 .5rem; color: #425572; }
+    #react-design-decisions .transfer-example { background: #eaf4ff; padding: .65em .8em; margin: .85em 0; }
+    #react-design-decisions .transfer-example strong { margin-right: .4em; }
+    #react-design-decisions .roster-toggle { margin-top: .75rem; }
+    #react-design-decisions .roster-example { border-left: 3px solid #92add9; padding-left: .85rem; }
+    #react-design-decisions .map-key { margin: .7rem 0 0; }
+    #react-design-decisions .props-flow { border-block: 1px solid #bacbe3; padding: .65rem 0; text-align: center; }
+    #react-design-decisions .props-flow strong, #react-design-decisions .props-flow span { display: block; }
+    #react-design-decisions .btn, #react-design-decisions .start { display: inline-block; min-height: 2.75rem; padding: .45em .8em; border: 1px solid #c1cee3; border-radius: .45rem; color: #1d459e; background: white; font: 550 .95rem/1.5 system-ui,sans-serif; }
+    #react-design-decisions .start, #react-design-decisions .btn[aria-pressed=true] { color: white; background: #2452ba; border-color: #2452ba; }
+    #react-design-decisions .start { font-weight: 650; text-decoration: none; }
+    #react-design-decisions .btn:not([aria-pressed=true]):hover { background: #eaf1ff; }
+    #react-design-decisions .map .btn { position: static; min-height: 0; padding: 0; font-weight: 700; line-height: 1.45; color: var(--ink); border: 0; background: transparent; font-size: .98rem; }
+    #react-design-decisions .text-small { font-size: .88em; }
+    #react-design-decisions .text-muted { color: #536780; }
+    #react-design-decisions .cue { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .6em; }
+    #react-design-decisions .viz-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
+    #react-design-decisions .reading { margin: .65rem 0 1rem; padding-left: .75rem; border-left: 3px solid #6290db; }
+    #react-design-decisions .reading strong, #react-design-decisions .reading a { display: block; }
+    #react-design-decisions .reading a { padding: .2em 0; text-underline-offset: .16em; }
+    #react-design-decisions .reading a span { margin-right: .45em; }
+    #brief [data-term] { scroll-margin-block-start: 12px; }
+    #design-map { margin-top: .25em; text-wrap: balance; }
+    #react-design-decisions .layout { display: grid; grid-template-columns: minmax(17rem, .83fr) minmax(0, 1.5fr); gap: clamp(18px, 3cqw, 34px); margin-top: var(--unit); align-items: start; }
+    #react-design-decisions .map { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.45rem .8rem; align-items: start; }
+    #react-design-decisions .stop { display: grid; justify-items: center; align-content: start; gap: .1rem; min-width: 0; text-align: center; line-height: 1.5; border-radius: 9px; background: white; border: 1px solid #cedaeb; padding: .5rem .25rem .65rem; position: relative; }
+    #react-design-decisions .trunk { grid-column: 1 / -1; }
+    #react-design-decisions .api-lane { grid-column: 2; }
+    #react-design-decisions .map[data-remote="false"] .ui-lane { grid-column: 1 / -1; }
+    #react-design-decisions .wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; color: var(--wire); }
+    #react-design-decisions .detail { min-width: 0; overflow-wrap: anywhere; scroll-margin-top: .65rem; }
+    #react-design-decisions .return-control { display: none; }
+    #react-design-decisions .detail h2 { line-height: 1.45; font-size: 1.4rem; margin: 0 0 calc(var(--unit) * .35); }
+    #react-design-decisions .tree { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; margin-block: calc(var(--unit) * .8); }
+    #react-design-decisions .subject { grid-column: 1 / -1; justify-self: center; }
+    #react-design-decisions .part { display: grid; justify-items: center; align-content: start; min-width: 0; gap: calc(var(--unit) * .14); }
+    #react-design-decisions .sketch { width: calc(var(--unit) * 6.2); max-width: 100%; height: auto; stroke: var(--ink); fill: var(--background); stroke-width: 1.35; stroke-linejoin: round; stroke-linecap: round; }
+    #react-design-decisions .sketch .accent { fill: color-mix(in srgb, var(--foreground) 8%, var(--background)); }
+    #react-design-decisions .part.chosen .sketch .accent { fill: color-mix(in srgb, var(--viz-series-1, var(--primary)) 34%, var(--background)); stroke: var(--foreground); }
+    #react-design-decisions .branch-wire { grid-column: 1 / -1; width: 100%; height: calc(var(--unit) * 1.5); margin-block: calc(var(--unit) * .18); color: var(--wire); }
+    #react-design-decisions .branch-wire path { fill: none; stroke: currentColor; stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+    #react-design-decisions .requirement { display: grid; gap: calc(var(--unit) * .45); }
+    #react-design-decisions .change-result { display: flex; gap: calc(var(--unit) * .5); align-items: baseline; }
+    #react-design-decisions .selection-key { white-space: nowrap; font-weight: 500; }
+    #react-design-decisions .decision-list { margin: calc(var(--unit) * .9) 0 0; }
+    #react-design-decisions .decision-list > div { display: grid; grid-template-columns: minmax(6.5rem,.68fr) minmax(0,1.8fr); gap: calc(var(--unit) * .7); margin-top: calc(var(--unit) * .55); align-items: baseline; }
+    #react-design-decisions .decision-list dt { font-weight: 500; }
+    #react-design-decisions .decision-list dd { margin: 0; }
+    #react-design-decisions .choice-label { font-weight: 500; }
+    #react-design-decisions .fork-option { display: grid; align-content: start; gap: calc(var(--unit) * .35); padding-inline: calc(var(--unit) * .35); }
+    #react-design-decisions .other-tree { margin-top: var(--unit); }
+    #react-design-decisions [hidden] { display: none !important; }
+
+    @media (max-width: 620px) {
+      #design-map { font-size: clamp(1.45rem, 6vw, 1.7rem); }
+    }
+    @container (max-width: 710px) {
+      #react-design-decisions .layout { grid-template-columns: minmax(0,1fr); }
+      #react-design-decisions .map { row-gap: 1.25rem; }
+      #react-design-decisions .return-control { display: block; margin-bottom: .9rem; }
+    }
+    @container (max-width: 395px) {
+      #react-design-decisions .decision-list > div { grid-template-columns: minmax(0,1fr); gap: calc(var(--unit) * .15); margin-top: calc(var(--unit) * .7); }
+    }
+    #react-design-decisions .walk { margin: .85rem 0 1.75rem; padding: 0 0 1.5rem; border-bottom: 1px solid var(--line); }
+    #react-design-decisions .walk h3 { font-size: 1.12rem; line-height: 1.45; margin: .75rem 0 .35rem; }
+    #react-design-decisions .walk p { margin: .75rem 0; }
+    #react-design-decisions .walk .btn { font-size: .94em; padding: .35rem .6rem; }
+    #react-design-decisions .walk .decision { color: var(--ink); margin-top: 1.25rem; }
+    #react-design-decisions .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: .3rem; align-items: center; margin: .85rem 0; font-size: .92em; }
+    #react-design-decisions .flow span { background: #edf3fc; text-align: center; align-content: center; padding: .6rem .25rem; border-radius: 5px; min-height: 100%; }
+    #react-design-decisions .flow span:last-child { background: #def5ef; color: #0e594c; }
+    #react-design-decisions .flow i { font-style: normal; }
+    #react-design-decisions .walk pre { font: .91rem/1.75 var(--mono); margin: 0 0 1rem; border-radius: 0 0 10px 10px; background: var(--code); padding: 1rem; color: #f4f7ff; }
+    #react-design-decisions .walk code { color: inherit; background: transparent; }
+    #react-design-decisions .try { background: #f4f8ff; border: 1px solid #c9d9f2; padding: 1rem 1.15rem; margin: 1rem 0; border-radius: 12px; }
+    #react-design-decisions .try input { display: block; width: 100%; min-width: 0; border: 1px solid #c1cee3; border-radius: 4px; padding: .3em .45em; margin-top: .3rem; background: white; color: inherit; }
+    #react-design-decisions .try output { display: block; margin-top: .5rem; }
+    #react-design-decisions .try ul { list-style: none; padding: 0; margin: .75rem 0; }
+    #react-design-decisions .walk .check { padding: .8em 1em; border-left: 3px solid #26957f; background: #edf9f5; color: #144c42; }
+    #react-design-decisions .walk .check strong { margin-right: .6rem; }
+    #react-design-decisions .next-step { margin: .7rem 0; text-align: left; }
+    #react-design-decisions .walk .next-step { background: #2452ba; color: white; }
+    #react-design-decisions .walk .next-step:hover { background: #15378c; }
+    #react-design-decisions .map .text-muted { color: #2452a1; font-size: .81rem; font-weight: 550; }
+    #react-design-decisions .walk .situation { margin-top: 0; font-weight: 650; }
+    #react-design-decisions .route-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .6rem; }
+    #react-design-decisions .route-bar a { padding-block: .4rem; }
+    #react-design-decisions .route-bar .start { background: transparent; color: #2353bb; border: 0; text-decoration: underline; text-underline-offset: .18em; padding-inline: 0; min-height: 0; }
+    #react-design-decisions .routes .btn { font-size: .94rem; border: none; padding: .6rem .82rem; border-radius: 0; border-bottom: 3px solid transparent; color: var(--quiet); }
+    @container (max-width: 400px) {
+      #react-design-decisions .flow { grid-template-columns: 1fr; gap: 0; }
+      #react-design-decisions .flow i { justify-self: center; transform: rotate(90deg); }
+      #react-design-decisions .flow span { padding: .35rem; }
+    }
+    #react-design-decisions .routes .viz-controls { gap: 0; border-bottom: 1px solid var(--line); }
+    #react-design-decisions .routes .btn[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: transparent; font-weight: 700; }
+    #react-design-decisions .map .btn::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
+    #react-design-decisions .stop:hover, #react-design-decisions .stop:focus-within { border-color: #779bdd; }
+    #react-design-decisions .stop:has([aria-pressed=true]) { background: #ebf2ff; border-color: #376ad4; box-shadow: inset 0 0 0 1px #376ad4; }
+    #react-design-decisions .map .btn[aria-pressed=true] { color: #1644ab; }
+    #react-design-decisions .map .btn:focus-visible { outline: none; }
+    #react-design-decisions .map .btn:focus-visible::after { outline: 3px solid #3368cc; outline-offset: 3px; }
+    #react-design-decisions .map .btn:hover { background: transparent; }
+    #react-design-decisions .stop .text-small { font-size: .82rem; }
+    #react-design-decisions .route-bar { margin: .65rem 0 1.5rem; }
+    #react-design-decisions .walk .situation { color: var(--quiet); font-weight: 500; }
+    #react-design-decisions .try label { color: var(--ink); font-weight: 650; }
+    #react-design-decisions .try input { padding: .55rem .75rem; font-size: 1rem; font-weight: 400; border-radius: 7px; }
+    #react-design-decisions #rdd-result { font-size: .9rem; color: #254676; font-weight: 650; }
+    #react-design-decisions #rdd-hits li { padding: .3rem .7rem; border-bottom: 1px solid #e1e8f6; }
+    #react-design-decisions #rdd-hits li:last-child { border-bottom: 0; }
+    #react-design-decisions #rdd-hits { background: white; border-radius: 7px; }
+    #react-design-decisions #rdd-trace { color: var(--quiet); }
+    #react-design-decisions #rdd-file { margin-top: 1rem; border-radius: 10px 10px 0 0; background: #243657; color: #e4ecff; padding: .55rem 1rem; font-family: var(--mono); }
+    #react-design-decisions .fork-option { background: var(--pale); padding: .8rem; border-radius: 8px; margin: 0 .2rem; }
+    #react-design-decisions .choice-label { color: var(--ink); font-weight: 700; }
+    #react-design-decisions .decision-list dt { color: var(--ink); font-weight: 650; }
+    #react-design-decisions .decision-list > div { border-top: 1px solid var(--line); padding: .8rem 0; margin: 0; }
+    @container (max-width: 710px) {
+      #react-design-decisions .routes .btn { padding: .4rem .5rem; font-size: .87rem; }
+      #react-design-decisions .map .text-small:not(.text-muted) { display: none; }
+      #react-design-decisions .map .btn { font-size: .94rem; }
+      #react-design-decisions .map .stop { padding: .4rem .25rem; }
+      #react-design-decisions .route-bar { margin-bottom: .75rem; }
+      #react-design-decisions .intro { font-size: 1rem; }
+      #react-design-decisions .map { gap: 1rem .65rem; }
+      #react-design-decisions .try { padding: .85rem; }
+      #react-design-decisions .detail h2 { font-size: 1.25rem; }
+    }
+  </style>
+  <p class="intro">画面に表示する値ごとに「どの部品が使うか」「いつまで残すか」「誰が正しい値を決めるか」を考えます。図の工程を押すと、条件ごとに技術を選ぶ理由を読めます。</p>
+  <fieldset class="routes">
+    <legend>どの画面で設計を考えますか？</legend>
+    <div class="viz-controls">
+      <button type="button" class="btn" data-route-case="all" aria-controls="rdd-map rdd-detail" aria-pressed="true">講座検索で全体を追う</button>
+      <button type="button" class="btn" data-route-case="article" aria-controls="rdd-map rdd-detail" aria-pressed="false">案内の表示</button>
+      <button type="button" class="btn" data-route-case="convert" aria-controls="rdd-map rdd-detail" aria-pressed="false">単位換算</button>
+      <button type="button" class="btn" data-route-case="availability" aria-controls="rdd-map rdd-detail" aria-pressed="false">空席照会</button>
+      <button type="button" class="btn" data-route-case="booking" aria-controls="rdd-map rdd-detail" aria-pressed="false">予約変更</button>
+    </div>
+  </fieldset>
+  <div class="route-bar">
+    <p class="route-note text-small" id="rdd-route-note" aria-live="polite"></p>
+    <a class="start text-small" href="#architecture/brief~requirements" data-go="architecture/brief~requirements">名簿SPAの演習を最初から読む ↓</a>
+  </div>
+  <div class="layout">
+    <nav aria-label="全体図から設計の判断を選ぶ">
+      <div class="map" id="rdd-map">
+        <svg class="wires" aria-hidden="true">
+          <defs><marker id="rdd-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L7 4 1 7" fill="none" stroke="currentColor" stroke-width="1.25"/></marker></defs>
+          <g class="segments" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#rdd-arr)"></g>
+        </svg>
+        <div class="stop trunk">
+          <button type="button" class="btn" data-stage="brief" aria-controls="rdd-detail" aria-pressed="true">要件を決める</button>
+          <div class="cue"><span class="text-small"></span><span class="text-small text-muted"></span></div>
+          <!-- read themes/behavior-driven-development -->
+        </div>
+        <div class="stop trunk">
+          <button type="button" class="btn" data-stage="boundary" aria-controls="rdd-detail" aria-pressed="false">処理の分け方</button>
+          <div class="cue"><span class="text-small"></span><span class="text-small text-muted"></span></div>
+          <!-- read architecture/map themes/colocation -->
+        </div>
+        <div class="stop ui-lane">
+          <button type="button" class="btn" data-stage="component" aria-controls="rdd-detail" aria-pressed="false">コンポーネント<wbr>設計</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read themes/component-design-patterns themes/component-driven-development -->
+        </div>
+        <div class="stop api-lane">
+          <button type="button" class="btn" data-stage="contract" aria-controls="rdd-detail" aria-pressed="false">APIの仕様</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read spa/setup spa/api -->
+        </div>
+        <div class="stop ui-lane">
+          <button type="button" class="btn" data-stage="state" aria-controls="rdd-detail" aria-pressed="false">状態管理</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read themes/state-management themes/state-management~useReducer -->
+        </div>
+        <div class="stop api-lane">
+          <button type="button" class="btn" data-stage="network" aria-controls="rdd-detail" aria-pressed="false">取得と更新</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read themes/api-code-generation themes/mock-driven-development themes/zod -->
+        </div>
+        <div class="stop trunk">
+          <button type="button" class="btn" data-stage="integrate" aria-controls="rdd-detail" aria-pressed="false">操作と画面をつなぐ</button>
+          <div class="cue"><span class="text-small"></span><span class="text-small text-muted"></span></div>
+          <!-- read spa/auth spa/users spa/retry -->
+        </div>
+        <div class="stop">
+          <button type="button" class="btn" data-stage="quality" aria-controls="rdd-detail" aria-pressed="false">品質検証</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read spa/test themes/playwright -->
+        </div>
+        <div class="stop">
+          <button type="button" class="btn" data-stage="measure" aria-controls="rdd-detail" aria-pressed="false">性能計測</button>
+          <span class="text-small"></span><span class="text-small text-muted"></span>
+          <!-- read architecture/measure themes/memoization -->
+        </div>
+        <div class="stop trunk">
+          <button type="button" class="btn" data-stage="ci" aria-controls="rdd-detail" aria-pressed="false">CI・変更管理</button>
+          <div class="cue"><span class="text-small"></span><span class="text-small text-muted"></span></div>
+          <!-- read spa/ci -->
+        </div>
+      </div>
+      <p class="map-key text-small">矢印は検討する順序の一例です。点線の先は要件に合わせて選びます。検証で予想と違ったら、その表示や値を決めた工程に戻ります。</p>
+    </nav>
+    <div class="detail" id="rdd-detail" role="region" aria-labelledby="rdd-heading">
+      <div class="return-control"><button type="button" class="btn btn-ghost" id="rdd-return">↑ 工程図に戻る</button></div>
+      <h2 id="rdd-heading" tabindex="-1" aria-live="polite">要件を観察できる結果にする</h2>
+      <div id="rdd-walk" class="walk" hidden>
+        <p class="situation" id="rdd-prompt"></p>
+        <div class="viz-controls" id="rdd-choices" role="group" aria-labelledby="rdd-prompt"></div>
+        <div class="try" id="rdd-search" hidden>
+          <label>講座名を検索<input type="search" placeholder="React と入力" autocomplete="off" id="rdd-term"></label>
+          <output id="rdd-result" for="rdd-term"></output>
+          <ul id="rdd-hits"></ul>
+          <div class="text-small" id="rdd-trace"></div>
+        </div>
+        <div class="try" id="rdd-draft" hidden>
+          <label><span id="rdd-draft-title">React入門への申込理由</span><input id="rdd-reason" value="基礎から学びたい"></label>
+          <button type="button" class="btn" id="rdd-switch">別の講座を選ぶ</button>
+          <div id="rdd-confirm" hidden>
+            <p>申込理由を破棄して切り替えますか？</p>
+            <div class="viz-controls">
+              <button type="button" class="btn" id="rdd-keep">編集を続ける</button>
+              <button type="button" class="btn" id="rdd-discard">破棄して切り替える</button>
+            </div>
+          </div>
+          <output id="rdd-log"></output>
+        </div>
+        <div aria-live="polite">
+          <p id="rdd-problem"></p>
+          <h3 class="decision" id="rdd-choice"></h3>
+          <div class="flow" id="rdd-flow"><span></span><i aria-hidden="true">→</i><span></span><i aria-hidden="true">→</i><span></span></div>
+          <p id="rdd-why"></p>
+        </div>
+        <div class="text-small text-muted" id="rdd-file"></div>
+        <pre><code id="rdd-snippet"></code></pre>
+        <p class="check"><strong>確かめ方</strong><span id="rdd-check"></span></p>
+        <button type="button" class="btn next-step" id="rdd-forward"></button>
+      </div>
+      <p id="rdd-transfer" class="transfer-example" hidden><strong></strong><span></span></p>
+      <div id="rdd-general">
+        <h3 id="rdd-rule"></h3>
+        <div class="tree other-tree" role="group" aria-label="条件による設計の分岐">
+          <strong class="subject" id="rdd-question"></strong>
+          <svg class="branch-wire" aria-hidden="true" viewBox="0 0 100 19" preserveAspectRatio="none"><path d="M50 0V8M25 18V8H75V18"/></svg>
+          <div class="fork-option"><span class="choice-label"></span><span class="choice-result"></span></div>
+          <div class="fork-option"><span class="choice-label"></span><span class="choice-result"></span></div>
+        </div>
+        <div class="props-flow" id="rdd-props" role="group" aria-label="親子の間のデータの流れ" hidden>
+          <strong>親　表示に使う値を用意する</strong>
+          <span>↓ propsで必要な値を渡す</span>
+          <strong>子　受け取った値を描く</strong>
+          <span>操作を親に知らせるときは ↑ 親から渡された関数を呼ぶ</span>
+        </div>
+        <dl class="decision-list" id="rdd-decisions"></dl>
+      </div>
+      <button type="button" class="btn roster-toggle" id="rdd-roster-toggle" aria-controls="rdd-roster" aria-expanded="false">名簿SPAでの実装例を見る</button>
+      <div class="roster-example" id="rdd-roster" hidden>
+        <p id="rdd-project-note"></p>
+        <div id="rdd-component" hidden>
+          <p>固定データで画面を描き、独立して変わる操作を囲む。</p>
+          <div class="tree" role="group" aria-label="UsersPageから二つの子へ値を渡し、子の操作を親へ通知する">
+            <div class="part subject chosen" data-part="page">
+              <svg class="sketch" aria-hidden="true" viewBox="0 0 110 48">
+                <rect x="4" y="2" width="102" height="43" rx="2"/><path d="M4 10H106M9 6H18" fill="none"/><rect x="12" y="15" width="56" height="6" rx="1"/><path d="M13 29H57M13 37H52" fill="none"/><rect class="accent" x="77" y="25" width="20" height="5" rx="1"/><rect class="accent" x="77" y="34" width="20" height="5" rx="1"/>
+              </svg>
+              <strong>UsersPage</strong><span>検索・一覧・編集対象・保存結果</span>
+            </div>
+            <svg class="branch-wire" aria-hidden="true" viewBox="0 0 100 19" preserveAspectRatio="none"><path d="M50 0V8M25 18V8H75V18"/></svg>
+            <div class="part" data-part="form">
+              <svg class="sketch" aria-hidden="true" viewBox="0 0 110 48"><rect x="12" y="2" width="86" height="43" rx="2"/><path d="M18 10H34M18 22H34" fill="none"/><rect class="accent" x="18" y="13" width="70" height="5" rx="1"/><rect x="18" y="25" width="70" height="5" rx="1"/><rect x="18" y="34" width="22" height="6" rx="1"/></svg>
+              <strong>UserForm</strong><span>下書き・入力検証</span>
+              <span class="text-small">↓ 初期値 initial</span><span class="text-small">↑ onSave(input)／onCancel</span>
+            </div>
+            <div class="part" data-part="confirm">
+              <svg class="sketch" aria-hidden="true" viewBox="0 0 110 48"><rect x="6" y="3" width="98" height="42" rx="2"/><path d="M15 12H73M15 18H92M15 23H60" fill="none"/><rect x="15" y="29" width="31" height="9" rx="1"/><rect class="accent" x="52" y="29" width="40" height="9" rx="1"/></svg>
+              <strong>Switch<wbr>Confirmation</strong><span>破棄するかを尋ねる</span>
+              <span class="text-small">↓ 切り替え先 target</span><span class="text-small">↑ onKeep／onDiscard</span>
+            </div>
+          </div>
+          <div class="requirement" role="group" aria-labelledby="rdd-req-label">
+            <strong id="rdd-req-label">要件を変えると、どの部品を直す？</strong>
+            <div class="viz-controls">
+              <button type="button" class="btn" data-case="page" aria-controls="rdd-answer" aria-pressed="true">保存後も編集する</button>
+              <button type="button" class="btn" data-case="form" aria-controls="rdd-answer" aria-pressed="false">名前欄に入力例を出す</button>
+              <button type="button" class="btn" data-case="confirm" aria-controls="rdd-answer" aria-pressed="false">破棄の文言を変える</button>
+            </div>
+            <div class="change-result" aria-live="polite" id="rdd-answer"><span class="selection-key">変更先 →</span><span id="rdd-explanation">UsersPage。保存の成功を知っている親で、成功後にフォームを閉じる処理を変える。</span></div>
+          </div>
+          <dl class="decision-list">
+            <div><dt>分ける基準</dt><dd>検索欄と行はページ内。入力検証はフォーム、続行・破棄の選択はダイアログとして独立させる。</dd></div>
+            <div><dt>親子の約束</dt><dd>↓ 親が初期値をpropsで渡す。↑ 子は親の関数を呼んで操作を伝える。検索欄は value と onChange で親が制御し、UserForm の下書きは子が持つ。</dd></div>
+            <div><dt>合成と共通化</dt><dd>ログインと編集の分岐が増えたらフォームを分ける。共通の枠は children、共通の色はCSS変数 --accent でそろえる。</dd></div>
+            <div><dt>部品単体の確認</dt><dd>固定データで各状態を描くのがコンポーネント駆動開発（CDD）。LoginForm のStoryは模擬の onLogin を渡し、error の有無で通常と拒否を再現する。</dd></div>
+          </dl>
+        </div>
+      </div>
+      <nav class="reading" aria-label="名簿SPAに適用する演習"><strong>名簿SPAの本編で試す</strong><div id="rdd-reading"></div></nav>
+    </div>
+  </div>
+  <p class="text-small">設計の考え方はReact公式の <a href="https://react.dev/learn/thinking-in-react">部品の分け方</a>・<a href="https://react.dev/learn/choosing-the-state-structure">状態の構造</a>・<a href="https://react.dev/learn/extracting-state-logic-into-a-reducer">reducerへの切り出し</a>、検索条件の扱いは <a href="https://reactrouter.com/api/hooks/useSearchParams">React RouterのURL操作</a>・<a href="https://tanstack.com/query/latest/docs/framework/react/guides/query-keys">TanStack Queryのキー</a> を参考にしています。</p>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("react-design-decisions");
+  const stages = {
+    brief: {
+      title: "完成したときに利用者が確かめられることを決める",
+      question: "この画面を開いた人に、何ができてほしい？",
+      forks: [
+        ["情報を読み取る", "誰が、何を見つけられればよいかを書く。読むだけで目的が達成できる画面もある。"],
+        ["操作して結果を変える", "操作の前と後を描く。入力が足りないときや処理が失敗したときに見えるものも決める。"]
+      ],
+      decisions: [
+        ["受け入れ条件", "作ったものを見て合否を決められる一文を書く。「使いやすい」を「スマートフォンで受付時間が読める」のように、観察できる結果にする。"],
+        ["最初の見本", "紙や固定データで必要な表示を描く。利用者が次に取れる行動が変わるところで、もう一枚描く。"],
+        ["解釈が分かれたら", "前提・操作・期待結果の三つを並べて関係者と具体例を合わせる。BDDはこの会話を仕様づくりに使う手法。"]
+      ],
+      project: "編集した名前の保存が失敗したら、一覧の名前は元のまま、入力欄には書きかけの名前が残る。最初の名簿演習では二つの値を画面で見比べる。"
+    },
+    boundary: {
+      title: "どこまでが一緒に変わる仕事かを見つける",
+      question: "明日この仕様が変わると、何を一緒に直す？",
+      forks: [
+        ["一か所で使い、一緒に変わる", "実装を利用箇所の近くに置く。その振る舞いを守るテストも隣に置くと、変更箇所が見つかる。"],
+        ["別の場所でも同じ規則を守る", "仕様変更をすべての利用箇所に反映したいなら、規則を一か所に取り出し、それぞれから呼ぶ。"]
+      ],
+      decisions: [
+        ["役割を言葉にする", "「表示する」「金額を計算する」「価格表を取得する」のように動詞で書く。見た目だけ変えたときに計算や取得まで直すなら、境界の候補がある。"],
+        ["関数・定数・Hook", "同じ入力から同じ答えを返し外部を変えない計算は純粋関数にできる。定数は意味を決める仕様のそばに置く。Reactの状態や購読を伴う処理を複数の部品で使うときは、カスタムHookが候補になる。"],
+        ["フォルダを増やす時期", "一画面なら一つのファイルから始められる。機能が育ち、外から使う窓口が必要になったら公開する部品や関数を決める。依存の向きに複数案があれば、選んだ理由を設計判断の記録（ADR）に残す。"]
+      ],
+      project: "LoginForm、操作テスト、Storybookの表示例はどれもログイン画面の仕様と一緒に変わるため隣にある。ページから名簿の機能を使うときは features/users の公開入口を通る。"
+    },
+    component: {
+      title: "画面を描いてから、部品の境界と親子の約束を決める",
+      question: "見本のどの囲みを、一つの仕事として説明できる？",
+      forks: [
+        ["同じ理由で変わる短い表示", "ひとまとまりのコンポーネントに書く。見出しや一行ごとに部品を作る必要はない。"],
+        ["独立して変わる役割がある", "表示・操作を一つの名前で呼べるなら、そこを子コンポーネントにする。子に渡す最小の値と、親に知らせる操作を書く。"]
+      ],
+      decisions: [
+        ["まず描く", "コンポーネントはデータを受け取って表示を返す部品。まず固定の見本で描き、部品を並べる親と、一部分を描く子を決める。"],
+        ["親と子をつなぐ", "propsは親から子へ渡す値。親が選択を管理するなら、子は選択中の値と onSelect のような関数を受け取り、操作されたときにその関数を呼ぶ。"],
+        ["共通にする範囲", "中身だけが違う枠は children で合成できる。色や余白だけをそろえるならCSSの共通値で足りる。別々に変わる振る舞いを一つの部品に詰めると、条件分岐が増える。"],
+        ["単体で確かめたいとき", "propsだけ渡して通常・空・エラーを描けると、画面全体の準備が省ける。そうした状態を繰り返し見比べるならStorybookが役立つ。"]
+      ],
+      project: "一覧の選択が変わっても検索欄は残る。入力検証は UserForm、下書きを捨てるか尋ねる表示は SwitchConfirmation が担う。下の三つの変更を選ぶと、どこを直すか比べられる。"
+    },
+    state: {
+      title: "覚える値を絞り、その値が必要な範囲に置く",
+      question: "次の表示は、すでにある値だけで計算できる？",
+      forks: [
+        ["計算できる", "propsや入力値から描画時に求める。絞り込み後の件数や換算結果のコピーを持つと、更新のたびに二つの値を合わせる作業が増える。"],
+        ["前の操作を覚える必要がある", "入力中の文字や開閉など、次の描画に残す最小の値をstateにする。それを読むのが一つの部品ならその部品、複数なら最も近い共通の親が持つ。"]
+      ],
+      decisions: [
+        ["useState と useReducer", "入力や開閉を単独で変えるなら useState で表せる。複数の操作が同じ値の組合せを変え、許してよい遷移が分かりにくくなったら、useReducer に「今の状態＋起きた出来事→次の状態」をまとめる。"],
+        ["寿命と持ち主", "戻る操作やURLの共有で復元したい値はURLが候補。サーバーが決める値には取得処理が持つ結果を使う。入力中の値や、取り消すと消える下書きには、元のデータと違う寿命がある。"],
+        ["広い範囲で読むとき", "まず親から値を渡す。離れた多数の部品が同じ値を必要とするならContext、アプリ全体での更新や購読まで共有したいなら外部ストアを検討する。"]
+      ],
+      project: "検索語は useState に置き、表示行は一覧と検索語から計算する。別の人を選んだときは「編集を続ける」「下書きを破棄する」で対象が変わるため、この切り替えだけを useReducer で表す。"
+    },
+    contract: {
+      title: "必要な情報の出どころと、受け渡す約束を決める",
+      question: "正しい値は、いつ、どこで決まる？",
+      forks: [
+        ["公開時に決まる／親が渡す", "文章・設定・propsから描ける。親やサーバーがすでに用意した値なら、表示部品はその値を受け取ればよい。"],
+        ["別のシステムがその都度決める", "利用時に必要な項目を列挙し、どこで取得するかを決める。送る値、返る値、値がない場合や失敗時の意味を提供側と合わせる。"]
+      ],
+      decisions: [
+        ["画面から逆算", "表示に必要な値と、画面だけで計算できる値を分ける。「0件」と「取得に失敗」は別の結果にする。"],
+        ["仕様の共有方法", "親子の間ならpropsの型で表せる。複数チームでHTTP APIを共有するならOpenAPIで仕様を表し、そこからOrvalで通信関数と型を生成する選択肢がある。"],
+        ["約束を確かめる", "TypeScriptで画面内の使い方を確認し、信頼できない受信データは境界で検証する。模擬応答と本物が別々に変わるなら、提供側の実際の応答も契約と照合する。"]
+      ],
+      project: "名簿の更新にはIDが必要で、追加前の入力にはまだIDがない。この違いをOpenAPIで定義し、Orvalで生成した関数を機能ごとのAPIから呼ぶ。"
+    },
+    network: {
+      title: "外部データの取得と更新で、待ち方と失敗時の動きを決める",
+      question: "画面は外の値を読むだけ？　外の値も変える？",
+      forks: [
+        ["読む", "読み込み中・データあり・空・失敗を区別する。いつの値まで使えるかを決め、条件を切り替えた後に古い応答が新しい表示を上書きしないようにする。"],
+        ["書き換える", "送信中・確定・拒否を区別する。応答が届かなかった場合は処理済みの可能性もあるため、重複が困る操作では再送信前に結果を確かめる。"]
+      ],
+      decisions: [
+        ["取得する場所", "利用しているフレームワークに読み込み機構があればそこを使える。一度の要求なら fetch でも扱える。同じデータの共有・再取得・更新後の反映が増えたらTanStack Queryなどのキャッシュが候補になる。"],
+        ["返ってきた値", "HTTPの成否とデータの形を確かめてから画面用の値にする。項目が欠けたときの扱いを決め、必要ならZodなどで実行時に検証する。"],
+        ["待ち時間や失敗を試す", "成功が続く環境では失敗時の表示を試しにくい。MSWのようなモックで通信に模擬応答を返せば、同じ画面で遅延・空・拒否を再現できる。"]
+      ],
+      project: "一覧をTanStack Queryで取得し、保存に成功したら一覧のキャッシュを古いものとして再取得する。保存が失敗したときはフォームを開いたままにし、MSWで同じ失敗を再現できる。"
+    },
+    integrate: {
+      title: "表示に値を流し、操作を持ち主につなぐ",
+      question: "その変化を起こすのは、届いた値？　利用者の操作？",
+      forks: [
+        ["値が変わると表示が変わる", "親から子に値を渡し、部品は受け取った値から表示を返す。同じ入力なら同じ表示になるように書く。"],
+        ["特定の操作で仕事が始まる", "クリックや入力のイベントで、値の持ち主を更新するか、処理を依頼する。操作の結果が表示にどう返るかをたどる。"]
+      ],
+      decisions: [
+        ["一周をたどる", "「入力 → 持ち主の値 → 新しい表示」と指で追う。二つの部品が同じ値を使うなら親から双方へ渡し、一覧の行には項目を識別し続けられるkeyを使う。"],
+        ["外と同期するとき", "接続や購読など、画面の存在と一緒に外部の状態も保つ仕事にEffectを使う。開始と解除を対にする。値の換算やクリックで始める送信は、描画時の計算やイベントで書ける。"],
+        ["URLや利用権限が要るとき", "リンクを共有したりブラウザの「戻る」を使ったりする画面では、URLと表示の対応を決める。権限が必要なデータは提供側でもアクセスを判定する。"]
+      ],
+      project: "React RouterがURLからログイン画面か一覧を選び、保護ページはセッションを確認する。名簿で行を選ぶと親が編集対象を決め、子に初期値と保存時の関数を渡す。"
+    },
+    quality: {
+      title: "受け入れ条件が壊れたときに気づける確かめ方を選ぶ",
+      question: "その失敗を見つけるには、どこまで実物を動かす必要がある？",
+      forks: [
+        ["一つの規則や一部品で決まる", "計算なら入力と期待値を比べる。部品なら見える名前で入力・操作して、利用者が読む結果を確かめる。"],
+        ["画面や環境のつなぎ目で起きる", "ブラウザで目的の操作を通す。URL移動、フォーカス、複数の部品をまたぐ結果は、組み合わせて初めて確かめられる。"]
+      ],
+      decisions: [
+        ["最初の要件に戻る", "一つの受け入れ条件に、失敗が再現できるテストを対応させる。規則をテストで先に決めたいならTDD、部品を利用者の操作で試すならTesting Library、ブラウザを自動操作するならPlaywrightが候補。"],
+        ["読みやすさ・操作しやすさ", "見出しや入力ラベル、キーボードだけでの操作、狭い幅での折り返しを実際に確かめる。axeの自動検査はその一部を反復できる。"],
+        ["見た目や依存先", "崩れを見逃せない部品なら、同じ条件で基準画像と比較する。部品に関数を外から渡すと失敗も再現しやすい。模擬の相手と、本物との接続はそれぞれ確認範囲が違う。"]
+      ],
+      project: "入力不足はフォームの操作テスト、ログインから編集・保存再試行はPlaywright、ログイン画面の見た目は画像比較で確認する。"
+    },
+    measure: {
+      title: "利用者が待つ場面から、測るものと直す場所を選ぶ",
+      question: "困っているのは、初めて見えるまで？　操作した後？",
+      forks: [
+        ["読み始めるまでが遅い／配置がずれる", "ブラウザの記録で主要な内容の表示時刻（LCP）や、予期しない位置ずれ（CLS）を見る。画像の寸法や読み込み順を確かめる。"],
+        ["操作しても次の表示が遅い", "クリックやキー入力から次の描画までの応答性はINPで観測できる。通信の完了を待つ時間はNetworkで、描画の重さはブラウザの記録やReact Profilerで切り分ける。"]
+      ],
+      decisions: [
+        ["比較の条件", "端末・データ量・操作をそろえて変更の前後を測る。自分のブラウザでの一回の測定と、実際の利用者から集めた分布は区別する。"],
+        ["改善する場所", "転送が遅いならデータや画像の読み方を変える。再計算が重いと確かめたら計算量を減らし、必要に応じてメモ化を試す。React Compilerを使う場合も結果を測る。"],
+        ["運用で見るなら", "どのリリースで、どの操作が遅くなったか判断できる単位で記録する。必要な観測項目と扱うデータの範囲を決める。"]
+      ],
+      project: "ビルドしたSPAで実際に操作し、web-vitalsが報告するLCP・CLS・INPをブラウザで読む。名簿の保存を待つ時間は、操作直後に画面が反応するまでの時間とは別に調べる。"
+    },
+    ci: {
+      title: "次に変更する人も、同じ条件で合否を確かめられるようにする",
+      question: "だれが、いつ、この検査をもう一度行う？",
+      forks: [
+        ["試作品を手元で確かめる", "まず必要な検査とビルドを、一度の手順で繰り返せるようにする。使う依存の版と実行方法を記録する。"],
+        ["変更を継続して取り込む", "変更のたびに同じ手順を自動で動かすのがCI（継続的インテグレーション）。失敗した工程とそのログを変更者が確認できるようにする。"]
+      ],
+      decisions: [
+        ["何を自動にするか", "型・静的解析・要件を守るテスト・本番用ビルドから、実際の失敗を検出できるものを選ぶ。コード生成を採用した場合は再生成による差分も調べる。"],
+        ["規模が大きくなったら", "禁止した依存が繰り返し入るなら依存ルールを自動検査する。未使用のコードやパッケージを追いにくければKnipなどを使う。"],
+        ["次の変更に戻る", "テストが落ちたら、要件が変わったのか実装が壊れたのかを最初の受け入れ条件で判断する。段階公開が必要になったときだけ、切り替え条件と撤去時期を決めてFeature Flagを使う。"]
+      ],
+      project: "GitHub Actionsのverifyが、固定した依存で生成差分・型・lint・依存制約・テスト・ビルド・E2Eを検査する。pushしたコミットを開き、どの工程が通ったかを確認する。"
+    }
+  };
+  const courseSearch = {
+    brief: {
+      heading: "「講座を検索できる」の合格条件は？",
+      prompt: "同じ「React」で、検索する範囲を変えてみよう",
+      next: "boundary",
+      variants: [
+        {
+          label: "全3件が手元にある",
+          search: "local",
+          problem: "利用者は、講座名に入力した文字を含む講座をすべて見つけたい。まず手元の3件だけで試す。",
+          decision: "全件がそろうなら、配列の filter で絞り込む",
+          flow: ["検索語", "全3件を filter", "検索結果"],
+          why: "filter は条件に合う要素だけを集める配列の処理。全件を見られるので、この画面の中で正しい結果を作れる。次は「最初の2件だけ」を選んでみよう。",
+          file: "CoursePage.tsx の表示処理（抜粋）",
+          code: "const rows = courses.filter(course =>\n  course.title.includes(q)\n);",
+          check: "React なら2件、Excel なら0件、検索語を消すと3件に戻る。これがテストにできる受け入れ条件。"
+        },
+        {
+          label: "最初の2件だけ",
+          search: "partial",
+          problem: "3件目の「React応用」は届いていない。画面に届いた2件だけを検索すると、本当は2件あるのに1件と表示される。",
+          decision: "先頭ページだけを検索すると、見つかるはずの講座が漏れる",
+          flow: ["検索語", "先頭2件を filter", "検索結果"],
+          why: "検索式が正しくても、式に渡す配列が足りない。部品を分割したり、検索結果をstateにコピーしたりしても、未取得の講座は見つけられない。",
+          file: "不具合を再現する例（最初のページだけで絞り込み）",
+          code: "const page = courses.slice(0, 2);\nconst rows = page.filter(course =>\n  course.title.includes(q)\n);",
+          check: "「応用」で0件になることを確認し、「全件をサーバーで検索」に切り替える。"
+        },
+        {
+          label: "全件をサーバーで検索",
+          search: "server",
+          problem: "全件をダウンロードしなくても、まだ開いていないページの講座まで検索したい。",
+          decision: "検索語をAPIに渡し、全体を絞ってからページに分ける",
+          flow: ["検索語 q", "全件から検索", "該当件数と先頭ページ"],
+          why: "全件を持つサーバーが検索を担当する。画面は返されたページを描き、総件数には応答の total を使う。上の操作では通信をHTML内で模擬している。",
+          file: "取得処理で送るリクエストの例",
+          code: "const params = new URLSearchParams({ q });\nconst response = await fetch(\n  '/api/courses?' + params\n);",
+          check: "「応用」で1件、空欄で全3件のうち2件が表示される。表示中の行数とヒットした総件数を区別する。"
+        }
+      ]
+    },
+    boundary: {
+      heading: "検索のルールをどのファイルに書く？",
+      prompt: "大文字・小文字を区別しない検索に変わったら？",
+      next: "component",
+      variants: [
+        {
+          label: "この一覧だけで使う",
+          problem: "「react」でも「React入門」を見つけたい。表示の色や通信方法は検索の判定に関係しない。",
+          decision: "判定を純粋関数にして、使う画面の隣に置く",
+          flow: ["講座名と検索語", "matches で判定", "true / false"],
+          why: "同じ引数なら同じ結果になる。関数に文字を渡せば、ブラウザを開かずに検索ルールを試せる。この段階では同じファイルでもよい。",
+          file: "CoursePage.tsx のコンポーネントの外",
+          code: "function matches(title: string, q: string) {\n  return title.toLowerCase()\n    .includes(q.trim().toLowerCase());\n}",
+          check: "matches('React入門', ' react ') が true になる。表示の変更で判定のテストを書き直す必要があるか考える。"
+        },
+        {
+          label: "お気に入りでも同じ検索",
+          problem: "二つの画面に判定式をコピーすると、空白の扱いを片方だけ直し忘れる可能性がある。",
+          decision: "同じ仕様を守る二画面から、一つの関数を呼ぶ",
+          flow: ["一覧とお気に入り", "共通の matches", "判定を一度だけ修正"],
+          why: "同じ講座機能の中に関数とテストを並べて置く。これがコロケーション。文字列の計算だけなのでReactのHookを呼ぶ理由はない。サーバー検索に移した場合は提供側とも照合する。",
+          file: "機能内の配置例",
+          code: "courses/\n  CoursePage.tsx\n  FavoritesPage.tsx\n  matches.ts\n  matches.test.ts",
+          check: "両画面で「 react 」を検索し、同じ講座が見つかることを確認する。片方が完全一致に変わったら、共有する規則を見直す。"
+        }
+      ]
+    },
+    component: {
+      heading: "検索欄・件数・一覧をどこで分ける？",
+      prompt: "検索結果を使う場所が増えたら？",
+      next: "state",
+      variants: [
+        {
+          label: "小さな一覧だけ",
+          problem: "一行の表示は講座名だけ。件数と一覧は常に同じ検索結果から決まる。",
+          decision: "同じ部品で一度絞り込み、件数と一覧を描く",
+          flow: ["CoursePage", "表示行 rows", "件数と一覧"],
+          why: "件数のための状態や、行ごとの専用ファイルを増やすと、何が連動するのか追いにくくなる。各行には並び替えても同じ講座を識別できるIDを使う。",
+          file: "CoursePage.tsx の表示部分（全件が手元にある例）",
+          code: "<p>{rows.length}件</p>\n<ul>{rows.map(course => (\n  <li key={course.id}>{course.title}</li>\n))}</ul>",
+          check: "検索で行を減らすと、同じ rows を使う件数も一緒に減る。"
+        },
+        {
+          label: "検索欄を他の画面でも使う",
+          problem: "検索欄に履歴やクリアボタンを追加したい。検索語が子の中だけにあると、親にある件数と一覧が更新できない。",
+          decision: "検索語は共通の親へ。子に値と変更通知をpropsで渡す",
+          flow: ["子で入力", "親が q を更新", "検索欄・一覧を再描画"],
+          why: "親が検索語を一つ持つ。子の SearchBox は value を表示し、入力があると親から渡された onChange を呼ぶ。検索欄の見た目を変えても、一覧の絞り込みは親に残る。",
+          file: "CoursePage.tsx と SearchBox.tsx の抜粋",
+          code: "// 親で使う\n<SearchBox value={q} onChange={setQ} />\n\n// 子が返す入力欄\n<input value={value} onChange={event =>\n  onChange(event.target.value)\n} />",
+          check: "子で入力を消したとき、親の件数と一覧が同じタイミングで全件に戻る。"
+        }
+      ]
+    },
+    state: {
+      heading: "同じ入力でも、値の置き場はどこ？",
+      prompt: "検索から申し込みまで、どの値を誰が覚える？",
+      next: "contract",
+      variants: [
+        {
+          label: "この画面だけで絞る",
+          search: "state",
+          problem: "検索語と結果の両方を別々に覚えると、検索語だけを消したときに古い結果が残り得る。",
+          decision: "useState で検索語だけを覚え、行と件数は計算する",
+          flow: ["入力イベント", "q を更新", "rows と件数を計算"],
+          why: "useState は次の描画まで値を残す仕組み。入力欄から次の文字列が直接分かるので、更新は一回で済む。rows は全件と q から描画時に求められる。",
+          file: "CoursePage.tsx の中（全件が手元にある場合）",
+          code: "const [q, setQ] = useState('');\nconst rows = courses.filter(course =>\n  matches(course.title, q)\n);\nconst count = rows.length;",
+          check: "React と入力してから空欄に戻す。件数用の更新処理を書かずに3件へ戻ればよい。"
+        },
+        {
+          label: "検索条件をリンクで共有",
+          search: "url",
+          problem: "手元のstateだけでは、同僚がリンクを開いても検索語が分からない。",
+          decision: "React Router の useSearchParams でURLに検索語を置く",
+          flow: ["入力変更", "URLに保存", "URLから q を読む"],
+          why: "同じURLを開いた人が検索条件を読み取れる。画面は毎回URLから値を読む。ここでは入力のたびに履歴が増えないよう replace を使う。上のURLは教材内の表示例。",
+          file: "CoursePage.tsx（URLの条件は q だけとする）",
+          code: "const [params, setParams] = useSearchParams();\nconst q = params.get('q') ?? '';\nfunction change(text: string) {\n  setParams(text ? { q: text } : {},\n    { replace: true });\n}",
+          check: "実装した画面で /courses?q=React を直接開く。検索欄と一覧が最初からReactで絞られる。"
+        },
+        {
+          label: "申込途中の切り替えを確認",
+          draft: true,
+          problem: "検索結果の下で申し込めるようになった。別の講座を選ぶと、書きかけの申込理由が消える。同じ「選ぶ」でも、未入力なら即切り替え、入力済みなら確認が必要になる。",
+          decision: "useReducer で「今の状態と操作から次の状態」を決める",
+          flow: ["別の講座を選択", "切替先を保留", "続行または破棄"],
+          why: "current は現在の講座、pending は確認待ちの切替先。続行なら pending だけ消し、破棄なら講座を替えて理由を空にする。分岐が複数のボタンに散らばると矛盾しやすいので、一つの関数に集める。検索語は独立に管理できる。",
+          file: "申込画面の useReducer と、別に定義する reduce の抜粋",
+          code: "const [form, dispatch] = useReducer(reduce, initial);\n\n// reduce(state, action) の中\nswitch (action.type) {\n  case 'keep':\n    return { ...state, pending: null };\n  case 'discard':\n    if (!state.pending) return state;\n    return { current: state.pending,\n      pending: null, reason: '' };\n}",
+          check: "続行で理由が残ることを見てから、もう一度選んで破棄する。今度は講座が替わって理由が空になる。空欄のまま選ぶと確認は出ない。"
+        },
+        {
+          label: "申込欄と検証が増えた",
+          problem: "理由に加えて氏名と連絡先も必要になった。欄ごとに入力内容・エラー・変更済みかどうかを手書きすると、訂正したあとも古いエラーが残りやすい。",
+          decision: "React Hook Form に入力を任せ、Zod で値の規則を定める",
+          flow: ["入力欄を登録", "送信時に検査", "不備を欄ごとに表示"],
+          why: "register で入力欄をフォームに結び付ける。resolver は検査結果をフォームに伝える。申込理由はフォームだけが持ち、講座を替える判断には変更の有無（isDirty）を渡す。前の例でreducerに持たせた理由を二重に保存せずに済む。",
+          file: "ApplicationForm.tsx の抜粋（理由の1項目を例示）",
+          code: "const schema = z.object({\n  reason: z.string().trim().min(1, '理由を入力')\n});\nconst form = useForm({\n  resolver: zodResolver(schema),\n  defaultValues: { reason: '' }\n});\n// フォームの中の入力欄\n<input {...form.register('reason')} />",
+          check: "form.handleSubmit で送信し、空白だけなら form.formState.errors.reason のメッセージを表示する。理由を記入して再送するとエラーが消える。"
+        },
+        {
+          label: "離れた画面で同じ値を読む",
+          problem: "ログイン中の受講者をヘッダーと申込画面に表示したい。片方だけに名前をコピーすると、ログアウト後も表示が残ることがある。",
+          decision: "共通の親から始め、利用範囲が広がればContextやストアを検討する",
+          flow: ["利用者情報の更新", "一つの共有先", "ヘッダーと申込画面"],
+          why: "近い二部品なら親からpropsで渡せる。途中の部品が値を使わず受け渡すだけならContextが候補。離れた箇所で更新し、それぞれ必要な部分だけ購読したいならZustandのようなストアも使える。サーバーから得た値が既にQueryのキャッシュにあれば、それを両方から読む方法もある。",
+          file: "共通の親に利用者情報がある例（React 19）",
+          code: "<ViewerContext value={viewer}>\n  <Header />\n  <ApplicationPage />\n</ViewerContext>\n\n// それぞれの部品の中\nconst viewer = useContext(ViewerContext);",
+          check: "共有元の利用者をログアウト時に空にし、両方から名前が消えることを確かめる。申し込みを許可するかはサーバー側でも確認する。"
+        }
+      ]
+    },
+    contract: {
+      heading: "画面に必要な情報を誰が保証する？",
+      prompt: "先頭の2件だけでは検索が漏れた。全件から検索するAPIに何を頼む？",
+      next: "network",
+      variants: [
+        {
+          label: "全件数も表示したい",
+          problem: "先頭の2件しか届いていない。受け取った配列の長さだけでは「全3件中の2件」と書けない。",
+          decision: "APIの仕様に、表示する行と全体の件数を分けて書く",
+          flow: ["検索条件 q", "サーバーが絞る", "items と total"],
+          why: "APIは画面と提供側がデータをやり取りする窓口。仕様をOpenAPIで共有すると、双方で項目の意味と型を合わせられる。Orvalはその仕様からTypeScriptの型と通信関数を生成する。画面が total をどう使うかは開発者が決める。",
+          file: "GET /api/courses の応答例（空の検索語、先頭2件）",
+          code: '{\n  "items": [\n    {"id": 1, "title": "React入門"},\n    {"id": 2, "title": "CSS設計"}\n  ],\n  "total": 3\n}',
+          check: "検索に一致する講座が0件なら items は空配列、total は0。通信に失敗したときは0件と表示しない。"
+        },
+        {
+          label: "届いた値が仕様と違う",
+          problem: "型を生成していても、本当に届くJSONで total が文字列になっていたり、欠けていたりする可能性がある。",
+          decision: "APIから受け取る場所で Zod を使い、値の形を確かめる",
+          flow: ["応答のJSON", "型と範囲を検査", "表示またはエラー"],
+          why: "TypeScriptがコードを検査する時点では、将来の応答は読めない。実行時の検査が必要なら、画面の各部品で同じ判定を繰り返さず、受信時に一度確認する。",
+          file: "courseApi.ts の応答検査（HTTP成功後）",
+          code: "const page = z.object({\n  items: z.array(z.object({\n    id: z.number(), title: z.string()\n  })),\n  total: z.number().int().nonnegative()\n});\nreturn page.parse(await response.json());",
+          check: "total を -1 にすると検査で止まり、0 にすると通る。利用者には取得失敗と再試行の方法を示す。"
+        }
+      ]
+    },
+    network: {
+      heading: "通信するなら、どこまで管理する？",
+      prompt: "欲しいのは1回の取得、条件別の再利用、それとも更新？",
+      next: "integrate",
+      variants: [
+        {
+          label: "一度だけ取得",
+          problem: "一度だけ講座の詳細を取る。404が返ったとき、通信そのものは成立するので、そのまま成功扱いすると誤った詳細を描いてしまう。",
+          decision: "fetch で要求し、HTTPの成否を判定する",
+          flow: ["講座ID", "応答を確認", "詳細またはエラー"],
+          why: "fetch はブラウザの通信機能。取得を行う関数を部品の外に置くと、読み込み中やエラーの見せ方を変えるたびに通信処理を直す必要がなくなる。",
+          file: "courseApi.ts の通信関数",
+          code: "async function getCourse(id: number) {\n  const res = await fetch('/api/courses/' + id);\n  if (!res.ok) throw new Error('取得失敗');\n  return res.json();\n}",
+          check: "存在しないIDを指定して詳細が表示されず、失敗として処理できることを確かめる。"
+        },
+        {
+          label: "検索条件ごとに再利用",
+          problem: "React と CSS を交互に検索したい。どちらも同じ名前で結果を保存すると、別の条件の結果と区別できない。",
+          decision: "TanStack Query の queryKey に検索条件を含める",
+          flow: ["q とページ番号", "条件ごとの保存先", "該当する結果を表示"],
+          why: "取得した結果を再利用する仕組みがキャッシュ。queryKey はその識別子、queryFn は取得する関数。結果を変える条件をキーに含めると、検索語やページごとに読み込み状態も区別できる。",
+          file: "CoursePage.tsx の取得部分（listCourses は通信関数）",
+          code: "const result = useQuery({\n  queryKey: ['courses', q, page],\n  queryFn: ({ signal }) =>\n    listCourses(q, page, signal)\n});",
+          check: "React の取得を遅くし、CSS に切り替える。React の応答が後から届いても、画面にCSSの結果が残るかを見る。"
+        },
+        {
+          label: "申し込んだら空席が減る",
+          problem: "申し込みは成功したのに一覧の空席数が古い。別の人も同時に申し込めるため、画面で1を引いた値が正しいとは限らない。",
+          decision: "useMutation で更新し、成功したら関連する一覧を再取得する",
+          flow: ["申込ボタン", "サーバーで確定", "最新の空席数を取得"],
+          why: "書き込みが成功した時点で invalidateQueries を呼び、講座一覧のキャッシュを古いと印付けする。通常、表示中の対象は再取得される。送信中は二度押しを防ぎ、拒否されたら理由の入力欄を残す。",
+          file: "申込フォームの中（enroll は申込APIを呼ぶ関数）",
+          code: "const client = useQueryClient();\nconst registration = useMutation({\n  mutationFn: enroll,\n  onSuccess: () => client.invalidateQueries({\n    queryKey: ['courses']\n  })\n});",
+          check: "成功時は再取得後の空席数を確認する。タイムアウトで結果が不明なときは、重複登録を防ぐため、まず申込状況を確認する。"
+        }
+      ]
+    },
+    integrate: {
+      heading: "入力・送信・外部との同期をどこで始める？",
+      prompt: "処理を始めるきっかけを選ぶ",
+      next: "quality",
+      variants: [
+        {
+          label: "申し込むボタンを押した",
+          problem: "申込理由を直すたびに送信されては困る。利用者が申し込みを確定した瞬間だけ要求を出したい。",
+          decision: "フォームの送信イベントで登録する",
+          flow: ["フォーム送信", "入力を検査", "登録を依頼"],
+          why: "特定の操作に対応する処理はイベントに書く。入力項目やエラー表示が増えるならReact Hook Formで入力を管理し、Zodで値の規則を表せる。ここでは理由一つなので空欄をその場で判定する。",
+          file: "ApplicationForm.tsx のフォーム（抜粋）",
+          code: "<form onSubmit={event => {\n  event.preventDefault();\n  if (reason.trim()) {\n    registration.mutate({ courseId, reason });\n  }\n}}>",
+          check: "入力中の要求は0回。理由を入れて送信した瞬間に1回。画面を描き直しても再送されない。"
+        },
+        {
+          label: "開いている間は空席を監視",
+          problem: "別の講座に移っても古い講座の通知を受け続けると、違う講座の残席数が表示されてしまう。",
+          decision: "useEffect で購読を始め、切り替えや終了時に解除する",
+          flow: ["講座を表示", "残席通知を購読", "離れたら解除"],
+          why: "購読とは、変更があるたびに外部から通知を受けること。表示中の講座と外部接続をそろえ続けたいのでEffectを使う。更新後に表示する件数の計算なら描画時にできる。",
+          file: "SeatStatus.tsx の中（subscribe は解除関数を返す）",
+          code: "useEffect(() => {\n  const stop = subscribe(courseId, setSeats);\n  return stop;\n}, [courseId]);",
+          check: "講座AからBへ移動したらAの購読が解除され、画面を閉じるとBの購読も終了する。"
+        }
+      ]
+    },
+    quality: {
+      heading: "何が壊れたら困る？　どこまで動かす？",
+      prompt: "守りたい条件を選ぶ",
+      next: "measure",
+      variants: [
+        {
+          label: "検索条件の判定",
+          problem: "大文字を小文字に変える処理を消しても、入力例が「React」だけならテストは通ってしまう。",
+          decision: "Vitest で検索関数の境界例を試す",
+          flow: ["空白と小文字", "matches を呼ぶ", "一致を期待"],
+          why: "判定の間違いは引数と戻り値だけで分かる。小さなテストなら、失敗したときに調べる範囲もこの関数に絞れる。",
+          file: "matches.test.ts の例",
+          code: "it('空白と大文字小文字を無視する', () => {\n  expect(matches('React入門', ' react '))\n    .toBe(true);\n});",
+          check: "toLowerCase を片方だけ外すと失敗し、戻すと通ることを確かめる。"
+        },
+        {
+          label: "検索欄と一覧の連動",
+          problem: "関数の答えは正しくても、検索欄から親へ変更が届かないと画面は変わらない。",
+          decision: "Testing Library で入力し、見える結果を調べる",
+          flow: ["ラベルで入力欄を探す", "React と入力", "一覧の2件を読む"],
+          why: "親と子を一緒に描いて利用者と同じ入口から試す。通信を伴うならMSWで模擬の応答を返し、取得失敗も再現できる。Storybookではこの部品の空・成功・失敗を見比べられる。",
+          file: "CoursePage.test.tsx の抜粋（3件を表示した後）",
+          code: "await user.type(\n  screen.getByLabelText('講座名を検索'), 'React'\n);\nexpect(screen.getAllByRole('listitem'))\n  .toHaveLength(2);",
+          check: "onChange を外したとき、このテストが3件のまま失敗するかを見る。"
+        },
+        {
+          label: "リンクから復元",
+          problem: "同じタブで検索できても、URLを新しく開いた人が同じ結果を見られるとは限らない。",
+          decision: "Playwright でブラウザを開き、URLから直接入る",
+          flow: ["リンクを開く", "ルーターが q を読む", "検索欄と結果を照合"],
+          why: "アドレスと表示のつながりが対象なので、ページを直接開く。部品単体のテストでは通らないルーティングや初回の読み込みもここで通せる。",
+          file: "course-search.spec.ts の抜粋（テスト用の固定データ）",
+          code: "await page.goto('/courses?q=React');\nawait expect(page.getByLabel('講座名を検索'))\n  .toHaveValue('React');\nawait expect(page.getByText('React応用'))\n  .toBeVisible();",
+          check: "初回表示でしか起きない不具合を見つけるため、移動後の入力操作は一切せずに結果を見る。"
+        }
+      ]
+    },
+    measure: {
+      heading: "「検索が遅い」をどこで測る？",
+      prompt: "文字を入力した直後、どこで待たされる？",
+      next: "ci",
+      variants: [
+        {
+          label: "文字の表示から遅い",
+          problem: "全件を持つ画面で、別の入力欄を操作しても長い一覧の再計算が走っているかもしれない。",
+          decision: "ブラウザの記録とReact Profilerで重い描画を探す",
+          flow: ["キーを押す", "画面の計算・描画", "次の表示"],
+          why: "操作の応答性はINPで観察し、個々の処理時間は記録を開いて調べる。全件と検索語が同じまま重い計算を繰り返すと分かった場合、useMemo で前の計算結果を再利用する選択肢がある。",
+          file: "CoursePage.tsx の比較用の変更例",
+          code: "const rows = useMemo(\n  () => courses.filter(c => matches(c.title, q)),\n  [courses, q]\n);",
+          check: "同じデータで無関係な入力を変えて測り直す。毎回 q が変わる操作では計算が再実行される。改善しなければ元の単純な式に戻す。"
+        },
+        {
+          label: "文字はすぐ出て結果だけ遅い",
+          problem: "検索欄はすぐに反応するが、読み込み表示が長く続く。どの要求を待っているのかを知りたい。",
+          decision: "Networkで要求の開始、応答待ち、転送を分ける",
+          flow: ["すぐに入力を表示", "APIを待つ", "結果を表示"],
+          why: "開発者ツールのNetworkを開き、検索後に該当する要求のTimingを見る。応答待ちが長ければ提供側の計測へ、転送が長ければ項目やページ件数の見直しへ進む。",
+          file: "計測例（説明用の仮の値）",
+          code: "   0 ms  入力\n  25 ms  読み込み表示\n  30 ms  検索を送信\n 930 ms  応答を受信\n 950 ms  一覧を表示",
+          check: "送信から応答まで900ms、応答後は20ms。検索の条件と端末をそろえて、変更後の同じ区間を比べる。"
+        }
+      ]
+    },
+    ci: {
+      heading: "次の変更でも同じ不具合に気づける？",
+      prompt: "何を自動で見つけたい？",
+      next: "brief",
+      variants: [
+        {
+          label: "検索の修正漏れ",
+          problem: "手元では画面を見て確認できたが、別の人が検索を直すたびに同じ操作を全部やり直すのは難しい。",
+          decision: "GitHub Actionsで、変更ごとに同じ検査を実行する",
+          flow: ["変更をpush", "同じ依存で検査", "失敗した手順を読む"],
+          why: "これが継続的インテグレーション（CI）。型やESLintでは検索の正解までは判定できない。「 react 」で一致するテストも一緒に回す。ブラウザ操作が要件なら、環境を用意してE2Eも加える。",
+          file: ".github/workflows/ci.yml の steps 抜粋（Node設定後）",
+          code: "- run: npm ci\n- run: npm run check\n- run: npm test\n- run: npm run build",
+          check: "手元で検索規則を一時的に壊し、npm test が失敗することを確かめて戻す。push後はActionsでそのコミットの検査結果を開く。"
+        },
+        {
+          label: "APIの生成し忘れ",
+          problem: "検索結果に total を足した。仕様だけが更新され、古い型と通信関数のままでも、既存のテストが通ることがある。",
+          decision: "生成物もGitで管理する場合、CIで再生成し差分を検査する",
+          flow: ["OpenAPIを変更", "Orvalで再生成", "Gitで差分を検査"],
+          why: "手書きの仕様と自動生成したコードを一緒に更新するルールを、機械で確かめられる。差分が出たら入力の仕様と生成結果を見比べて直す。",
+          file: "既存の生成ファイルを確認する例（依存の導入後）",
+          code: "- run: npm run generate\n- run: git diff --exit-code -- src/shared/api/generated",
+          check: "型の差分が出たら、生成元の変更が意図どおりか確認する。新規の未追跡ファイルも検出するには git status --porcelain も確認する。"
+        }
+      ]
+    }
+  };
+  const screenCases = {
+    all: {
+      cues: {
+        brief: ["React で何件見つかる？", "検索範囲と合格条件"],
+        boundary: ["同じ検索規則を二画面で使う", "純粋関数"],
+        component: ["検索欄を切り出す", "props で値と関数"],
+        contract: ["総件数も受け取る", "OpenAPI・Orval"],
+        state: ["検索語と下書き", "useState／useReducer"],
+        network: ["検索別に再利用", "TanStack Query"],
+        integrate: ["送信と購読を分ける", "イベント・useEffect"],
+        quality: ["規則・画面の連動", "Vitest・Playwright"],
+        measure: ["入力か通信か", "Profiler・Network"],
+        ci: ["修正漏れを検出", "GitHub Actions"]
+      },
+      note: "まず「要件を決める」で「React」と入力し、検索範囲を切り替えてください。"
+    },
+    article: {
+      cues: {
+        brief: ["時刻を見つける", "受け入れ条件"],
+        boundary: ["一か所に書く", "本文と定数"],
+        component: ["拠点を並べる", "props"],
+        integrate: ["見出しと本文を描く", "HTML・JSX"],
+        quality: ["文字を拡大する", "折り返しを確認"],
+        measure: ["写真でずれる", "CLS"],
+        ci: ["毎週更新するなら", "自動ビルド"]
+      },
+      label: "案内を表示",
+      note: "想定するのは、公開時に決まる受付時間を読むページ。文章だけで目的を果たせるので、表示を組み立て、その読みやすさを確かめる。",
+      steps: {
+        brief: "来訪者がスマートフォンで平日の受付開始時刻を見つけられれば完成。フォームや保存操作は登場しない。",
+        boundary: "受付時間が変わったら案内の本文を一か所直せばよい。ほかのページにも同じ受付時間を載せるようになったら共通のデータを検討する。",
+        component: "見出しと時刻表を持つ案内を一つの部品で描ける。複数の拠点を並べる要件になれば、一拠点分の表示に拠点名と時刻を渡す。",
+        integrate: "固定の受付時間を見出しと本文に表示する。表示専用のページなら、静的なHTMLでも目的を満たせる。",
+        quality: "狭い画面幅にして、見出しから平日の開始時刻をたどる。文章を拡大しても時刻を読めるか確かめる。",
+        measure: "案内の先頭に写真を加えたら、読み込み前後で時刻表が押し下げられないか確認する。位置ずれを再現できたら画像の表示領域を先に確保する。",
+        ci: "案内だけのサイトでも、各拠点で毎週本文を直すようになれば、変更のたびにページをビルドできるか自動確認する価値がある。"
+      }
+    },
+    convert: {
+      cues: {
+        brief: ["空欄に戻せる", "受け入れ条件"],
+        boundary: ["換算式を取り出す", "純粋関数"],
+        component: ["同じ欄を再利用", "props"],
+        state: ["入力だけを覚える", "useState"],
+        integrate: ["結果は毎回計算", "描画時に100で割る"],
+        quality: ["換算式を試す", "Vitest"],
+        measure: ["表が重くなれば", "Profiler"],
+        ci: ["単位を追加するたび", "テストを自動実行"]
+      },
+      label: "単位を換算",
+      note: "想定するのは、入力したcmをその場でmに変える画面。覚えるのは入力中の文字。換算式が手元にあるので通信を設計する工程は通らない。",
+      steps: {
+        brief: "「250」と入力すると「2.5 m」、入力を空にすると結果も空になる。この二つを最初の合格条件にする。",
+        boundary: "換算式は表示言語が変わっても同じ。数値を受け取る純粋関数にすると、入力欄を準備せずに単位の規則を試せる。",
+        component: "まず入力欄と結果を一つの部品で描く。複数の換算画面で同じ入力操作が必要になったら、入力欄が受け取る値と変更通知を決める。",
+        state: "入力中の文字列だけを useState に持つ。空欄は空欄のまま表示し、数値が入っていれば描画時に100で割る。結果用のstateは要らない。",
+        integrate: "250 → 入力イベント → 入力のstate → 250 ÷ 100 → 2.5 m、と値を追う。入力を消したときは換算せずに空欄を表示する。",
+        quality: "式には250を渡して2.5を期待する。画面では実際に250を入力して単位付きの結果を読み、全削除したときに結果も消えるか確認する。",
+        measure: "一度の割り算で入力がすぐ反映されるならそのまま使う。後から大きな換算表も描いて入力が遅くなったとき、その操作を記録する。",
+        ci: "換算単位を追加しても既存の式を壊さないように、ゼロや小数を含む既知の入出力を毎回テストする。"
+      }
+    },
+    availability: {
+      cues: {
+        brief: ["満席と失敗を区別", "受け入れ条件"],
+        boundary: ["取得と表示を分ける", "関数と部品"],
+        component: ["件数を受け取る", "props"],
+        contract: ["0と欠損を区別", "型・実行時検査"],
+        network: ["本日分を読む", "fetch"],
+        integrate: ["読込中と失敗を分ける", "条件付き表示"],
+        quality: ["失敗を再現", "MSW"],
+        measure: ["応答待ちを調べる", "Network"],
+        ci: ["仕様のずれを発見", "契約テスト"]
+      },
+      label: "空席を照会",
+      note: "想定するのは、本日分の空席を開いた時点で読み取る掲示板。検索欄や選択はない。画面には外部からの取得結果と、読み込みの状態が届く。",
+      steps: {
+        brief: "「空席0」と「空席数を取得できない」を見分けられれば、来場者は満席なのか、もう一度確認すべきなのか判断できる。",
+        boundary: "席数の提供元が変わる変更と、満席の表示色が変わる変更を想像する。取得する処理と、受け取った件数を表示する部品で受け持てる。",
+        component: "席数の表示部品を用意し、まず0席と3席を渡して描く。通信の成功を待つことなく、満席の見え方を確かめられる。",
+        contract: "0は有効な件数。データが欠けた応答を0に変えると満席と誤認される。どの時点の席数かも含めて提供側と決める。",
+        network: "本日の件数を読む一つの要求を用意する。読み込み中、0席、3席、取得失敗を切り替え、失敗時は再取得できるようにする。",
+        integrate: "読み込み状態と件数を受け取り、待機表示・満席・残席あり・失敗を描き分ける。読み込みの進み具合は取得処理が管理する。",
+        quality: "0席の模擬応答なら「満席」、通信失敗なら再取得の操作が出るかをブラウザで確認する。接続先が実際に件数を返すことは別に確かめる。",
+        measure: "待機表示はすぐ出るのに席数だけ遅いなら、要求の開始と応答までの時間を調べる。席数を表示する部品の再描画だけでは、この待ち時間は縮まらない。",
+        ci: "件数0と取得失敗を毎回再現し、表示が混ざればテストを失敗させる。提供側も同じ席数の形式を検査できれば、食い違いを早く見つけられる。"
+      }
+    },
+    booking: {
+      cues: {
+        brief: ["競合時に選び直せる", "受け入れ条件"],
+        boundary: ["書式と予約規則を分ける", "責務の分離"],
+        component: ["選択を親に伝える", "onSelect"],
+        contract: ["希望日時と確定日時", "APIの型"],
+        state: ["選び直し・取消", "useReducer"],
+        network: ["更新の成否を確認", "再取得"],
+        integrate: ["確定時だけ送る", "送信イベント"],
+        quality: ["競合時の操作", "Playwright"],
+        measure: ["待ち時間の内訳", "INP・Network"],
+        ci: ["成功と競合を検査", "テストの自動化"]
+      },
+      label: "予約を変更",
+      note: "例は予約日時の変更。選択中の候補は画面が覚え、正式な予約はサーバーが決める。検索語を入力して外部の情報を読む画面もこの経路を使う。外部の値を書き換える必要があるかは「外部との通信」で決める。",
+      steps: {
+        brief: "変更が受理されたら新しい日時が確定する。他の人に先に取られたら、元の確定日時と選び直す操作が見えることを合格条件にする。",
+        boundary: "時刻の書式、候補を選ぶ操作、変更を受け付ける規則は別々に変わる。まずどの変更が画面に、どれが予約の提供側に及ぶかを決める。",
+        component: "候補日時を並べる子は、選択値と onSelect を親から受け取る。選択中の日時を確認欄にも出すので、その二つに共通する親が選択を持つ。",
+        contract: "予約の識別子と希望日時を送り、受理された日時か競合を返してもらう。送った希望と確定した事実を画面で区別できる形にする。",
+        state: "選択中の日時を下書きとして持つ。競合・選び直し・取消で複数の値を一緒に変える規則が増えたら、イベントごとの次の状態をreducerに集める。",
+        network: "予約の取得と日時変更の送信を区別する。送信がタイムアウトしたら予約を読み直し、すでに確定していないかを調べてから次の操作を示す。",
+        integrate: "候補を押すと確認欄だけが変わる。「変更を確定」を押し成功の応答が届くと、予約済みの日時表示も変わる。",
+        quality: "二人が同じ枠を選んだ状況を再現し、「受理された表示」と「競合して選び直す表示」の両方を、操作して確かめる。",
+        measure: "確定ボタンを押して待機表示が出るまでと、サーバーで予約が確定するまでを分けて測る。遅い方に合わせて直す場所を選ぶ。",
+        ci: "日時の変更を実予約に送らず検査できる環境で、成功と競合を繰り返し試す。予約の規則が変わったら、受け入れ条件と期待結果も一緒に見直す。"
+      }
+    }
+  };
+  const examples = {
+    page: "UsersPage。保存の成功を知っている親で、成功後にフォームを閉じる処理を変える。",
+    form: "UserForm。名前欄に入力例を加え、空欄のときに例が見えるかをフォーム単体で確かめる。",
+    confirm: "SwitchConfirmation。確認メッセージの表示を変える。この部品は UsersPage.tsx の同じファイルにあり、切り替え規則は editorReducer が担当する。"
+  };
+  let selectedStage = "brief";
+  let selectedCase = "all";
+  const map = root.querySelector(".map");
+  const allStops = [...map.querySelectorAll("[data-stage]")];
+  const stopByKey = new Map(allStops.map(button => [button.dataset.stage, button]));
+  const component = root.querySelector("#rdd-component");
+  const general = root.querySelector("#rdd-general");
+  const heading = root.querySelector("#rdd-heading");
+  const roster = root.querySelector("#rdd-roster");
+  const rosterToggle = root.querySelector("#rdd-roster-toggle");
+  const transfer = root.querySelector("#rdd-transfer");
+  const byId = id => root.querySelector("#rdd-" + id);
+  const courses = ["React入門", "CSS設計", "React応用"];
+  const term = byId("term");
+  const reason = byId("reason");
+  let searchMode;
+  function focusLesson() {
+    heading.focus({ preventScroll: true });
+    byId("detail").scrollIntoView({ block: "start" });
+  }
+  function showLesson(lesson) {
+    byId("prompt").textContent = lesson.prompt;
+    byId("choices").replaceChildren(...lesson.variants.map((variant, index) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "btn";
+      option.dataset.variant = index;
+      option.textContent = variant.label;
+      return option;
+    }));
+    const next = byId("forward");
+    next.dataset.next = lesson.next;
+    next.textContent = lesson.next === "brief" ? "最初の検索に戻る ↑" : "次へ　" + courseSearch[lesson.next].heading + " →";
+    showVariant(0);
+  }
+  function showVariant(index) {
+    const variant = courseSearch[selectedStage].variants[index];
+    for (const button of byId("choices").children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.variant) === index));
+    }
+    byId("problem").textContent = variant.problem;
+    byId("choice").textContent = variant.decision;
+    byId("flow").querySelectorAll("span").forEach((node, position) => {
+      node.textContent = variant.flow[position];
+    });
+    byId("why").textContent = variant.why;
+    byId("file").textContent = variant.file;
+    byId("snippet").textContent = variant.code;
+    byId("check").textContent = variant.check;
+    searchMode = variant.search;
+    byId("search").hidden = !searchMode;
+    byId("draft").hidden = !variant.draft;
+    if (variant.search) updateSearch();
+    if (variant.draft) updateDraft({ type: "reset" });
+  }
+  function updateSearch() {
+    const mode = searchMode;
+    const q = term.value;
+    const titles = mode === "partial" ? courses.slice(0, 2) : courses;
+    const found = titles.filter(title => selectedStage === "brief"
+      ? title.includes(q)
+      : title.toLowerCase().includes(q.trim().toLowerCase()));
+    const rows = mode === "server" ? found.slice(0, 2) : found;
+    byId("hits").replaceChildren(...rows.map(title => {
+      const item = document.createElement("li");
+      item.textContent = title;
+      return item;
+    }));
+    byId("result").textContent = found.length + "件該当（" + rows.length + "件表示）";
+    const query = q ? "?" + new URLSearchParams({ q }) : "";
+    const traces = {
+      local: "画面にある全3件を検索",
+      partial: "画面にある先頭2件だけを検索。対象外は「React応用」",
+      server: "模擬通信　GET /api/courses" + query + "　全3件を検索し、最大2件を返す",
+      state: "useState の q = " + JSON.stringify(q) + "　→　rows.length = " + rows.length,
+      url: "共有するURLの例　/courses" + query
+    };
+    byId("trace").textContent = traces[mode];
+    const flow = byId("flow").querySelectorAll("span");
+    flow[0].textContent = q ? "検索語「" + q + "」" : "検索語は空欄";
+    flow[2].textContent = found.length + "件該当・" + rows.length + "件表示";
+  }
+  term.addEventListener("input", updateSearch);
+
+  const initial = { current: courses[0], pending: null, reason: reason.defaultValue };
+  let draft = initial;
+  function reduce(state, action) {
+    switch (action.type) {
+      case "reset":
+        return initial;
+      case "type":
+        return { ...state, reason: action.reason };
+      case "select":
+        return state.reason
+          ? { ...state, pending: action.target }
+          : { ...state, current: action.target };
+      case "keep":
+        return { ...state, pending: null };
+      case "discard":
+        if (!state.pending) return state;
+        return { current: state.pending, pending: null, reason: "" };
+      default:
+        return state;
+    }
+  }
+  function updateDraft(action) {
+    draft = reduce(draft, action);
+    const confirming = draft.pending !== null;
+    byId("draft-title").textContent = draft.current + "への申込理由";
+    reason.value = draft.reason;
+    reason.readOnly = confirming;
+    byId("switch").hidden = confirming;
+    byId("confirm").hidden = !confirming;
+    byId("log").textContent = "現在の講座（current） " + draft.current +
+      " ／ 確認待ち（pending） " + (draft.pending ?? "なし");
+    if (action.type === "reset" || action.type === "type") return;
+    const target = confirming ? byId("keep") : reason;
+    target.focus({ preventScroll: true });
+  }
+  reason.addEventListener("input", () => updateDraft({ type: "type", reason: reason.value }));
+  byId("switch").addEventListener("click", () => {
+    const target = draft.current === courses[0] ? courses[1] : courses[0];
+    updateDraft({ type: "select", target });
+  });
+  byId("keep").addEventListener("click", () => updateDraft({ type: "keep" }));
+  byId("discard").addEventListener("click", () => updateDraft({ type: "discard" }));
+
+  function usesStage(key) {
+    return Object.hasOwn(screenCases[selectedCase].cues, key);
+  }
+  function setRosterOpen(open) {
+    roster.hidden = !open;
+    rosterToggle.setAttribute("aria-expanded", String(open));
+    rosterToggle.textContent = open ? "名簿SPAの実装例を閉じる" : "名簿SPAでの実装例を見る";
+  }
+  function selectCase(key) {
+    selectedCase = key;
+    for (const button of root.querySelectorAll("[data-route-case]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.routeCase === key));
+    }
+    root.querySelector("#rdd-route-note").textContent = screenCases[key].note;
+    map.dataset.remote = String(usesStage("contract"));
+    for (const button of allStops) {
+      const stop = button.parentElement;
+      const cue = screenCases[key].cues[button.dataset.stage];
+      stop.hidden = !cue;
+      if (cue) {
+        stop.querySelector(".text-small").textContent = cue[0];
+        stop.querySelector(".text-muted").textContent = cue[1];
+      }
+    }
+    showStage(usesStage(selectedStage) ? selectedStage : "brief");
+    drawConnections();
+  }
+  function showStage(key) {
+    selectedStage = key;
+    for (const button of allStops) button.setAttribute("aria-pressed", String(button.dataset.stage === key));
+    const lessons = stopByKey.get(key).parentElement.querySelector("template");
+    root.querySelector("#rdd-reading").replaceChildren(lessons.content.cloneNode(true));
+    const entry = stages[key];
+    component.hidden = key !== "component";
+    root.querySelector("#rdd-props").hidden = key !== "component";
+    setRosterOpen(false);
+    root.querySelector("#rdd-project-note").textContent = entry.project;
+    const scenario = screenCases[selectedCase];
+    transfer.hidden = !scenario.steps;
+    if (scenario.steps) {
+      transfer.querySelector("strong").textContent = scenario.label;
+      transfer.querySelector("span").textContent = scenario.steps[key];
+    }
+    const lesson = courseSearch[key];
+    const walk = root.querySelector("#rdd-walk");
+    walk.hidden = selectedCase !== "all";
+    heading.textContent = walk.hidden ? entry.title : lesson.heading;
+    root.querySelector("#rdd-rule").textContent = walk.hidden ? "判断の基準" : entry.title;
+    if (!walk.hidden) showLesson(lesson);
+    root.querySelector("#rdd-question").textContent = entry.question;
+    general.querySelectorAll(".fork-option").forEach((item, i) => {
+      item.querySelector(".choice-label").textContent = entry.forks[i][0];
+      item.querySelector(".choice-result").textContent = entry.forks[i][1];
+    });
+    const list = root.querySelector("#rdd-decisions");
+    list.replaceChildren(...entry.decisions.map(([label, answer]) => {
+      const row = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = answer;
+      row.append(term, description);
+      return row;
+    }));
+  }
+  function showExample(key) {
+    for (const button of component.querySelectorAll("[data-case]")) button.setAttribute("aria-pressed", String(button.dataset.case === key));
+    for (const part of component.querySelectorAll("[data-part]")) part.classList.toggle("chosen", part.dataset.part === key);
+    root.querySelector("#rdd-explanation").textContent = examples[key];
+  }
+  root.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || !root.contains(button)) return;
+    if (button.id === "rdd-return") {
+      const current = stopByKey.get(selectedStage);
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (button.dataset.routeCase) {
+      selectCase(button.dataset.routeCase);
+    } else if (button.dataset.variant !== undefined) {
+      showVariant(Number(button.dataset.variant));
+    } else if (button.id === "rdd-forward") {
+      showStage(button.dataset.next);
+      focusLesson();
+    } else if (button === rosterToggle) {
+      setRosterOpen(roster.hidden);
+    } else if (button.dataset.stage) {
+      showStage(button.dataset.stage);
+      const detail = root.querySelector("#rdd-detail");
+      if (root.querySelector("#rdd-return").getClientRects().length || detail.getBoundingClientRect().top < 0) focusLesson();
+    } else if (button.dataset.case) {
+      showExample(button.dataset.case);
+    }
+  });
+  function drawConnections() {
+    const origin = map.getBoundingClientRect();
+    if (!origin.width) return;
+    const connections = [["brief", "boundary"], ["boundary", "component"]];
+    if (usesStage("state")) connections.push(["component", "state"], ["state", "integrate"]);
+    if (selectedCase === "all" || !usesStage("state")) connections.push(["component", "integrate"]);
+    if (usesStage("contract")) connections.push(["boundary", "contract"], ["contract", "network"], ["network", "integrate"]);
+    connections.push(["integrate", "quality"], ["integrate", "measure"], ["quality", "ci"], ["measure", "ci"]);
+    const group = map.querySelector(".segments");
+    group.replaceChildren(...connections.map(([from, to]) => {
+      const source = stopByKey.get(from).parentElement.getBoundingClientRect();
+      const target = stopByKey.get(to).parentElement.getBoundingClientRect();
+      const x1 = source.left + source.width / 2 - origin.left;
+      const x2 = target.left + target.width / 2 - origin.left;
+      const y1 = source.bottom - origin.top + 1;
+      const y2 = target.top - origin.top - 2;
+      const mid = from === "component" && to === "integrate" ? y2 - 5 : (y1 + y2) / 2;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      line.dataset.from = from;
+      line.dataset.to = to;
+      if (to === "measure" || to === "ci" || (selectedCase === "all" && (to === "state" || to === "contract"))) {
+        line.setAttribute("stroke-dasharray", "4 3");
+      }
+      if (selectedCase === "all" && from === "component" && to === "integrate") {
+        // The direct route uses the gap between columns to pass the optional state step.
+        const button = stopByKey.get(from).getBoundingClientRect();
+        const rightColumn = stopByKey.get("contract").parentElement.getBoundingClientRect();
+        const gap = (source.right + rightColumn.left) / 2 - origin.left;
+        const startX = source.right - origin.left + 1;
+        const startY = button.top + button.height / 2 - origin.top;
+        line.setAttribute("d", "M" + startX + " " + startY + " H" + gap + " V" + mid + " H" + x2 + " V" + y2);
+      } else {
+        line.setAttribute("d", "M" + x1 + " " + y1 + " V" + mid + " H" + x2 + " V" + y2);
+      }
+      return line;
+    }));
+  }
+  new ResizeObserver(drawConnections).observe(map);
+  document.fonts?.ready.then(drawConnections);
+  selectCase("all");
+})();
+</script>

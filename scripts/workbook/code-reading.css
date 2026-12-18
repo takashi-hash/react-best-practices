@@ -1,0 +1,17 @@
+main .file-tour, main .source-lines .line-note {background:#f3f7ff;color:#223751;text-align:left}
+main details.file-tour {border:1px solid #c4d4eb;border-radius:8px;margin:1rem 0;overflow:hidden}
+main details.file-tour>summary {color:#184786;font-weight:650;padding:.7rem .9rem;cursor:pointer}
+main details.file-tour[open] {padding:0}
+main details.file-tour[open]>summary {margin:0}
+main .line-note {background:#f6f9ff;color:#203751;padding:.95rem 1rem;border-top:1px solid #d0deed;font:1rem/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
+main .line-note>b {display:block;line-height:1.65;color:#183d74}
+main .line-note>b>span {display:inline-block;font-size:.84em;color:#1b5595;background:#dfeafa;border-radius:5px;padding:0 .45em;margin-right:.6em}
+main .line-note p {margin:.45em 0 0}
+main .file-tour .line-note pre {display:block;width:100%;max-width:100%;overflow-x:auto;white-space:pre;background:#182943;color:#fff;border-radius:7px;margin:.7em 0;padding:.8em;font: .9rem/1.7 ui-monospace,monospace}
+main .file-tour .line-note pre code {font:inherit;background:none;color:inherit}
+@media (max-width:500px){main .line-note {padding:.8rem .65rem}main .file-tour .line-note pre {font-size:.82rem}}
+
+main .read-line::before {content:attr(data-number);display:inline-block;min-width:2.4em;text-align:right;margin-right:1em;padding-right:.7em;color:#a9c5eb;border-right:1px solid #47617d;user-select:none}
+main .read-line:hover {background:#294568}
+main .source-lines pre:has(.read-line), main .file-tour .line-note pre {white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:2;padding-inline:.75em}
+main .source-lines .read-line, main .file-tour .read-line {font:inherit;color:inherit}

@@ -1,0 +1,77 @@
+<script>
+// Execute a short editable JavaScript model outside the workbook UI thread.
+for (const box of document.querySelectorAll(".practice-code")) {
+  const input = box.querySelector("textarea");
+  const result = box.querySelector("output");
+  const run = box.querySelector(".execute");
+  run.onclick = () => {
+    const url = URL.createObjectURL(new Blob([
+      "try { const value = (() => {\n" + input.value +
+      "\n})(); postMessage({value}); } catch (err) {postMessage({error:String(err)})}"
+    ], {type:"text/javascript"}));
+    const worker = new Worker(url);
+    run.disabled = true;
+    function finish(message) {
+      clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      result.textContent = message;
+      run.disabled = false;
+    }
+    const timer = setTimeout(() => finish("実行を停止しました。ループの終了条件を確認してください。"), 2000);
+    worker.onerror = event => {event.preventDefault();finish("コードを確認してください：" + event.message)};
+    worker.onmessage = ({data}) => {
+      const value = JSON.stringify(data.value);
+      finish(data.error || ("実行結果：" + value + (value === box.dataset.goal ? "　目標に一致" : "　目標と見比べてもう一度変更してください。")));
+    };
+  };
+  box.querySelector(".restore").onclick = () => {input.value=input.defaultValue;result.textContent="初期コードに戻しました。"};
+}
+for (const box of document.querySelectorAll(".practice-choice")) {
+  for (const button of box.querySelectorAll("button")) {
+    button.onclick = () => {box.querySelector("output").textContent=button.dataset.feedback;};
+  }
+}
+for (const lab of document.querySelectorAll(".cache-lab")) {
+  const server = lab.querySelector("[data-server]");
+  const list = lab.querySelector("[data-list]");
+  const key = lab.querySelector("input");
+  const report = lab.querySelector("output");
+  lab.querySelector("[data-save]").onclick = () => {
+    server.textContent = "山田 春子";
+    report.textContent = "PUTは成功。表示中の一覧が読んでいるキャッシュは、まだ更新していません。";
+  };
+  lab.querySelector("[data-notify]").onclick = () => {
+    if (key.value !== "users") {
+      report.textContent = "名前札が違います。表示中の users は再取得されず、一覧は「" + list.textContent + "」のままです。";
+      return;
+    }
+    list.textContent = server.textContent;
+    report.textContent = "users が一致。使用中の一覧をGETし直して「" + list.textContent + "」を表示しました。";
+  };
+  lab.querySelector("[data-reload]").onclick = () => {
+    list.textContent = server.textContent;
+    report.textContent = "初回のGETで保存先から取得するので、一覧は「" + list.textContent + "」です。";
+  };
+  lab.querySelector("[data-reset]").onclick = () => {
+    key.value = "other";
+    server.textContent = list.textContent = "山田 花子";
+    report.textContent = "保存前に戻しました。";
+  };
+}
+for (const button of document.querySelectorAll(".zoom-screen")) {
+  button.onclick = () => {
+    const figure = button.closest("figure");
+    const dialog = document.createElement("dialog");
+    dialog.className = "screen-dialog";
+    dialog.setAttribute("aria-label", figure.querySelector("figcaption").textContent);
+    const close = document.createElement("button");
+    close.textContent = "閉じる";
+    close.onclick = () => dialog.close();
+    dialog.append(close, button.querySelector("img").cloneNode(), figure.querySelector("ol").cloneNode(true));
+    dialog.onclose = () => { dialog.remove(); button.focus(); };
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+}
+</script>

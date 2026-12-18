@@ -1,0 +1,57 @@
+<figure class="editor-lab">
+<figcaption>下書きを残したまま、切り替え先を選ぶ</figcaption>
+<p>山田さんを開いた状態です。名前欄を「山田 春子」にして「佐藤を編集」を押し、下の二つの値を見てから返事を選んでください。実際の名簿と同じ reducer が動きます。この欄への入力は教材内だけで試せます。</p>
+<div class="editor-targets"><button type="button" data-person="1">山田 花子を編集</button> <button type="button" data-person="2">佐藤を編集</button></div>
+<dl><div><dt>編集中 <code>current</code></dt><dd data-current></dd></div><div><dt>切り替え先 <code>pending</code></dt><dd data-pending></dd></div></dl>
+<label>下書きの名前 <input data-draft value="山田 花子"></label>
+<fieldset data-question hidden><legend>下書きを破棄しますか？</legend>
+<button type="button" data-answer="keep">編集を続ける</button> <button type="button" data-answer="discard">破棄して切り替える</button></fieldset>
+<output aria-live="polite">山田 花子を開いています。</output>
+<button type="button" data-restart>最初に戻す</button>
+</figure>
+<script type="module">
+/* EDITOR_REDUCER */
+const lab = document.querySelector(".editor-lab");
+const people = [{ id: "1", name: "山田 花子" }, { id: "2", name: "佐藤" }];
+const draft = lab.querySelector("[data-draft]");
+const question = lab.querySelector("[data-question]");
+const report = lab.querySelector("output");
+let state;
+
+function display() {
+  lab.querySelector("[data-current]").textContent = state.current.name;
+  lab.querySelector("[data-pending]").textContent = state.pending?.name ?? "なし";
+  question.hidden = !state.pending;
+  draft.readOnly = Boolean(state.pending);
+  for (const button of lab.querySelectorAll("[data-person]")) button.disabled = Boolean(state.pending);
+}
+function resetLab() {
+  state = editorReducer(closedEditor, { type: "select", target: people[0], dirty: false });
+  draft.value = state.current.name;
+  display();
+  report.textContent = "山田 花子を開いています。";
+}
+function dispatch(action) {
+  const previous = state.current;
+  state = editorReducer(state, action);
+  if (state.current !== previous) draft.value = state.current.name;
+  display();
+  report.textContent = state.pending
+    ? "select を受け取りました。下書きを保ち、切り替えの返事を待っています。"
+    : action.type + " の後、" + state.current.name + "のフォームに「" + draft.value + "」が入っています。";
+  if (state.pending) question.querySelector("button").focus();
+  else draft.focus();
+}
+for (const button of lab.querySelectorAll("[data-person]")) {
+  const target = people.find(person => person.id === button.dataset.person);
+  button.onclick = () => dispatch({ type: "select", target, dirty: draft.value !== state.current.name });
+}
+for (const button of question.querySelectorAll("button")) {
+  button.onclick = () => dispatch({ type: button.dataset.answer });
+}
+question.onkeydown = event => {
+  if (event.key === "Escape") dispatch({ type: "keep" });
+};
+lab.querySelector("[data-restart]").onclick = resetLab;
+resetLab();
+</script>

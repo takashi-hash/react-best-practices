@@ -1,0 +1,65 @@
+<script>
+(() => {
+  const main = document.querySelector("main");
+  const outline = document.createElement("div");
+  outline.className = "page-index";
+  outline.setAttribute("role", "navigation");
+  outline.setAttribute("aria-label", "このページの内容");
+  const title = document.createElement("strong");
+  title.textContent = "このページの内容";
+  let entries = [];
+
+  function markPosition() {
+    if (!entries.length || !outline.clientHeight) return;
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const current = atEnd ? entries.at(-1) :
+      entries.findLast(item => item.heading.getBoundingClientRect().top <= 80) || entries[0];
+    for (const item of entries) {
+      if (item === current) item.button.setAttribute("aria-current", "location");
+      else item.button.removeAttribute("aria-current");
+    }
+  }
+
+  window.addEventListener("scroll", markPosition, { passive: true });
+  window.arrangeLesson = chapter => {
+    outline.remove();
+    entries = [];
+    main.classList.remove("with-index");
+    if (chapter.id === "brief") return [];
+
+    const first = chapter.querySelector("h1,h2");
+    const headings = [...chapter.querySelectorAll("h2, .chapter h3, .worked > h3, .architecture-flow > figcaption, .spa-shot > figcaption, .transfer > b")]
+      .filter(node => node !== first && !node.closest("details, [hidden]"));
+    if (headings.length < 2) return [];
+    outline.replaceChildren(title);
+    for (const heading of [first, ...headings]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = heading === first ? "ページの先頭" : heading.textContent.trim();
+      button.onclick = () => {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+        if (heading === first) window.scrollTo(0,0);
+        else heading.scrollIntoView({ block: "start" });
+      };
+      outline.append(button);
+      entries.push({heading, button});
+    }
+    main.classList.add("with-index");
+    main.append(outline);
+    requestAnimationFrame(markPosition);
+    return entries.map(item => item.button);
+  };
+
+  const destinations = {
+    setup: "ターミナル", run: "ターミナル", server: "ターミナル · 起動",
+    write: "ターミナル · ファイル作成", git: "ターミナル · Git", console: "ブラウザのコンソール"
+  };
+  for (const pre of main.querySelectorAll(".block pre[data-kind]")) {
+    const label = document.createElement("span");
+    label.className = "destination";
+    label.textContent = destinations[pre.dataset.kind] || "コマンド";
+    pre.parentElement.prepend(label);
+  }
+})();
+</script>

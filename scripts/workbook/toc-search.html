@@ -1,0 +1,75 @@
+<script>
+const searchInput = document.getElementById('toc-query');
+const results = document.getElementById('toc-results');
+const resultStatus = document.getElementById('toc-count');
+
+function searchText(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, char =>
+    String.fromCharCode(char.charCodeAt(0) - 0x60));
+}
+
+const searchIndex = [...termLinks, ...lessonLinks.map(link => {
+  const route = link.hash.slice(1);
+  return [route, link.textContent, route.split('/').at(-1) + ' ' + (link.dataset.keywords || '')];
+})].map(([route, label, keywords]) => ({
+  route, label, text: searchText(label + ' ' + keywords)
+}));
+
+function showSearchResults() {
+  const query = searchText(searchInput.value).trim();
+  toc.toggleAttribute('data-searching', Boolean(query));
+  results.hidden = !query;
+  results.replaceChildren();
+  resultStatus.textContent = '';
+  toc.scrollTop = 0;
+  if (!query) return;
+
+  const words = query.split(/\s+/);
+  const matches = searchIndex.filter(entry => words.every(word => entry.text.includes(word)));
+  const matchedParents = new Set(matches.filter(entry => entry.route.includes('~'))
+    .map(entry => entry.route.split('~')[0]));
+  for (const { route, label } of matches) {
+    if (matchedParents.has(route)) continue;
+    const link = document.createElement('a');
+    link.href = '#' + route;
+    link.textContent = label;
+    const item = document.createElement('li');
+    item.append(link);
+    results.append(item);
+  }
+  const count = results.childElementCount;
+  resultStatus.textContent = count ? count + '件の検索結果' : '見つかりませんでした。別の用語や章名で試してください。';
+}
+
+searchInput.addEventListener('input', showSearchResults);
+searchInput.addEventListener('keydown', event => {
+  if (event.isComposing || event.keyCode === 229) return;
+  const first = results.querySelector('a');
+  if (event.key === 'Enter' && first) {
+    event.preventDefault();
+    first.click();
+  }
+  if (event.key === 'ArrowDown' && first) {
+    event.preventDefault();
+    first.focus();
+  }
+  if (event.key === 'Escape' && searchInput.value) {
+    event.preventDefault();
+    searchInput.value = '';
+    showSearchResults();
+  }
+});
+
+toc.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const route = link.hash.slice(1);
+  if (searchInput.value) {
+    searchInput.value = '';
+    showSearchResults();
+  }
+  menu(false);
+  go(route);
+});
+</script>

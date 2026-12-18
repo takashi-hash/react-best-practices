@@ -1,0 +1,21 @@
+name: SPA quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.8.1
+          cache: npm
+      - run: npm ci
+      - run: npm run generate && git diff --exit-code -- src/shared/api/generated
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run build-storybook
+      - run: npx playwright install chromium
+      - run: npm run e2e

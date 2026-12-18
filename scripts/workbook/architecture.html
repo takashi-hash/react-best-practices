@@ -1,0 +1,111 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>名簿アプリの設計</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#183a32;font:17px/1.85 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:clamp(16px,4vw,44px)}h1{font-size:clamp(27px,3.5vw,39px);line-height:1.35}h2{font-size:1.35rem;margin:1.8em 0 .4em}h3{font-size:1.1rem}figure,details{margin:16px 0;background:white;border:1px solid #b9cfc4;border-radius:8px;padding:16px}figcaption,summary{font-weight:700}summary,button{cursor:pointer}button,input{font:inherit}code{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#173a32;color:#fff;padding:12px}a{color:#165d46}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.pair>div,.route-card{padding:12px;background:#eef4ef}.pair b{display:block}.path-list li{margin-bottom:.75em}.try-form button{margin:.4em .25em .2em 0}.try-form input{max-width:100%;padding:.3em}.try-form output{display:block}.map-choice{border:0;padding:0}.map-choice legend{font-weight:700}.map-choice label{display:inline-block;padding:5px 9px;margin:3px 0;border:1px solid #96b7a7;border-radius:4px}.map-choice label:has(:checked){background:#daece1}.route-card h3{margin-top:0}table{border-collapse:collapse}th,td{vertical-align:top;text-align:left;padding:7px;border-bottom:1px solid #b9cfc4}footer{margin:25px 0}@media(max-width:620px){.pair{grid-template-columns:1fr}main{padding:16px}th,td{padding:4px}}
+</style><main>
+<section id="brief"><h1 id="design-map" data-term="design-map" tabindex="-1">Reactの設計・実装マップ</h1>
+<!-- design map -->
+<!-- course step -->
+<h2 id="requirements" data-term="requirements" tabindex="-1">名簿を作る前に「保存できた」とは何か決める</h2>
+<p>担当者がブラウザで顧客名簿を開きます。「山田 花子」さんを選び、連絡先を直して「保存」を押す。これが今回作る仕事の一単位です。ログインする「担当者」と、名簿に載っている「山田さん」は別の役です。名簿への追加で増えるのは連絡先です。画面の一部を入れ替えながらログイン・一覧・編集を行えるWebアプリを、ここでは<strong>SPA（シングルページアプリケーション）</strong>と呼びます。</p>
+<p>利用者が何をできる必要があり、何を守るかを決めたものが<strong>要件</strong>です。そのための仕事をどこに分けるかを考えるのが<strong>設計</strong>です。まず、保存先が一時的に使えなかった場合を想像してください。画面に何を残せば、担当者は作業を続けられるでしょうか。このページはブラウザだけで試せます。</p>
+<figure class="try-form"><figcaption>操作して比べる　入力した名前と、名簿に保存した名前</figcaption>
+<p>名前欄を「山田 春子」に変え、「保存に失敗する場合」を押してください。二つの名前を読み比べ、入力し直さずに「保存に成功する場合」を押します。</p>
+<div class="pair"><div><b>名簿にある名前</b><span id="saved-name">山田 花子</span></div><div><label for="draft-name"><b>編集中の名前</b></label><input id="draft-name" value="山田 花子"></div></div>
+<button type="button" id="fail-save">保存に失敗する場合</button><button type="button" id="allow-save">保存に成功する場合</button><button type="button" id="reset-save">最初に戻す</button>
+<output id="save-report" aria-live="polite">この図ではボタンで保存結果を選べます。</output></figure>
+<p>失敗した直後、担当者には「名簿は花子のまま」「これから保存したいのは春子」という二つの事実があります。名前を一つしか覚えていなければ、どちらかが消えます。ここから「保存済みの一覧」と「編集中の下書き」に分ける理由が生まれます。</p>
+<h2>要望を、二人が同じ基準で確かめられる文にする</h2>
+<p>「使いやすくして」だけでは、作る人と確認する人で完成の判定が変わります。「山田さんの名前を変更中に保存が拒否されたら、名前欄とエラーを表示し、再入力せずにもう一度保存できる」と書けば、実際の画面で試せます。このように完成を判断できる条件が<strong>受け入れ条件</strong>です。</p>
+<p>本編ではこの条件を使い続けます。まず図の中で画面の分け方を考え、次に空の作業フォルダで実装し、最後にブラウザ操作と自動テストで同じ条件を確かめます。設計のページに載せたコードは完成時の短い抜粋です。手元のファイルを作る作業は「作業場所と依存関係」から始まります。</p>
+</section>
+<section id="owners"><h1>一つの編集画面を、どこで分けるか</h1>
+<p>「山田さんを編集」を押すと、一覧の下に名前欄と保存ボタンが現れます。Reactでは、このように画面の一部を描く関数を<strong>コンポーネント</strong>と呼びます。一覧を描く <code>UsersPage</code> の中に、入力部分を描く <code>UserForm</code> を置きます。呼び出す側を親、そこに置く部品を子と呼びます。</p>
+<figure><figcaption>画面の囲みで読む　外側のページの中に、編集するときだけフォームがある</figcaption>
+<div class="route-card"><b>UsersPage　ユーザー一覧</b><p>検索欄［ hanako ］　　一覧「山田 花子」［編集］</p>
+<div style="border:2px solid #53816e;padding:10px"><b>UserForm　ユーザー編集</b><p>名前［ 山田 春子 ］　メール［ hanako@example.com ］</p>［保存］　［キャンセル］</div></div>
+<p>「キャンセル」で消えるのは内側の囲みです。検索欄も一覧も残ります。囲みの境界は、消えてよい値の境界にもなっています。</p></figure>
+!screen 検索結果から編集を開く :: 実際の名簿で、親と子の境界を見つける :: 検索欄と、絞り込まれた一行はUsersPageの仕事です。 :: 行の編集ボタンを押したときに現れる入力部分をUserFormが描きます。
+<h2>「誰が覚えるか」は、操作のあとに何を残すかで決める</h2>
+<p><strong>state（状態）</strong>は、入力やクリックのあとにも画面が覚えておく値です。「編集中の人」をページが覚えていれば、その人を選んだときだけフォームを表示できます。「入力中の名前」はフォームが覚えます。取り消したらフォームごと消え、一覧に入っていた名前は元のままです。</p>
+<ol class="path-list"><li><b>編集を開く。</b> 一覧で選んだ行を、親が <code>initial</code> という名前で子に渡します。部品を呼ぶときに外から渡す値を <strong>props</strong> といい、ここでは入力欄の初期値になります。</li><li><b>名前を入力する。</b> 子の下書きだけが変わります。保存ボタンが押されるまでは外に渡しません。検索欄には独立して <code>hanako</code> が残っています。</li><li><b>保存・キャンセルを知らせる。</b> 親は <code>onSave</code> と <code>onCancel</code> という関数も渡します。子がその関数を呼ぶことで、親は保存を依頼したり、編集を閉じたりできます。</li></ol>
+!read src/pages/UsersPage.tsx :: initial={editor :: onCancel={
+<p><code>?</code> は条件によって値を選ぶ記号です。新規追加なら初期値は空、編集なら選んだ人を渡します。<code>() =&gt; dispatch({ type: "close" })</code> は「後で呼ばれたときに編集対象を空にする」という関数です。親がこの行を描いた瞬間に編集を閉じるわけではありません。</p>
+<details><summary>検索結果も別のstateに保存したら？</summary><p>「佐藤」で絞り込んでいる間に佐藤さんのメールを更新したとします。取得した名簿と検索結果を別々に保存すると、二つ目にも新しいメールを写す必要が生まれます。検索語と取得済みの名簿があれば、表示する行はその場で計算できます。</p></details>
+</section>
+<section id="map"><h1>仕様変更を受けたら、最初にどのファイルを開く？</h1>
+<p>「検索欄の下に、今見えている人数を出してほしい」と頼まれました。ここで <code>src/</code>（アプリのソースコードを置くフォルダ）を開きます。まず考えるのは、<strong>新しいデータを保存するのか、すでに画面にあるデータの見せ方を変えるのか</strong>です。</p>
+<figure><figcaption>同じ名簿でも、依頼によって出発点が変わる</figcaption>
+<fieldset class="map-choice"><legend>調べる依頼を選ぶ</legend>
+<label><input type="radio" name="request" value="count" checked> 検索結果の件数を出す</label>
+<label><input type="radio" name="request" value="valid"> 名前の入力条件を変える</label>
+<label><input type="radio" name="request" value="gate"> 未ログイン時の行き先を調べる</label></fieldset>
+<div class="route-card" data-request="count"><h3>検索した直後の画面を読む</h3>
+<ol class="case-path"><li><small>画面の操作</small><b>「佐藤」で検索</b><span>行が一人分に絞られる</span></li><li><small>そのときの値</small><b><code>rows</code></b><span>見えている行を集めた配列</span></li><li><small>変更する場所</small><b><code>UsersPage.tsx</code></b><span>行を描く場所で件数も出す</span></li></ol>
+!read src/pages/UsersPage.tsx :: {rows?.length === 0
+<p><code>?.length</code> は、行が届いていればその数を読む書き方です。<code>=== 0</code> で0件かを比べ、<code>&amp;&amp;</code> の左側が真のときだけ右側の案内文を表示します。すぐ上に <code>{rows &amp;&amp; &lt;p&gt;{rows.length}件&lt;/p&gt;}</code> を足すのが変更例です。検索前に二人なら「2件」、一人に絞れば「1件」、一致しなければ「0件」。通信先に件数を保存する仕事は発生しません。</p></div>
+<div class="route-card" data-request="valid" hidden><h3>「保存を受け付けてよいか」を読む</h3>
+<ol class="case-path"><li><small>画面の操作</small><b>名前に「山」</b><span>この1文字で保存してよい？</span></li><li><small>確かめる値</small><b><code>name</code></b><span>入力された名前の長さ</span></li><li><small>変更する場所</small><b><code>userSchema.ts</code></b><span>名前に許す条件を書く</span></li></ol><p><strong>スキーマ</strong>は値に許す形・条件を書いたものです。この条件はフォームと、更新を受ける模擬APIの両方から使います。</p>
+!read src/features/users/schemas/userSchema.ts :: name: z.string
+<p><code>trim()</code> で前後の空白を取り、<code>min(1)</code> で1文字以上を求めます。新しい要件が「2文字以上」なら <code>min(2)</code> に変える例です。実際の名簿に1文字の名前がある場合は、既存の人を一覧で読める条件まで狭めてよいか、変更前に確認します。</p></div>
+<div class="route-card" data-request="gate" hidden><h3>URLに対応する画面を選ぶ条件を読む</h3>
+<ol class="case-path"><li><small>画面の操作</small><b>直接 <code>/users</code> へ</b><span>前のページを通らずに開く</span></li><li><small>確かめる値</small><b><code>authenticated</code></b><span>ログイン済みかどうか</span></li><li><small>分岐を書く場所</small><b><code>RequireAuth.tsx</code></b><span>名簿へ進めるかを決める</span></li></ol>
+!read src/app/router/guards/RequireAuth.tsx :: return authenticated
+<p><code>authenticated</code> が真なら <code>Outlet</code>（内側の画面を表示する場所）へ、偽なら <code>Navigate</code>（別のURLへ移動する部品）で <code>/login</code> へ進みます。ログイン画面の文言を直しても、この行き先は変わりません。</p></div></figure>
+<h2>「どこにあるか」と「どれを読み込むか」を別々に読む</h2>
+<p>どの役割をひとまとまりにし、どの向きに読み込めるようにするか。アプリ全体についてのその取り決めが<strong>アーキテクチャ</strong>です。フォルダはファイルの住所です。<strong>import</strong> は別ファイルで定義した関数や部品をここで使うという宣言、<strong>export</strong> はほかのファイルから使えるようにする宣言です。次の図の矢印は「左のコードが右を参照する」と読みます。ボタンを押した時間順の図とは別です。</p>
+<figure><figcaption>ページが名簿フォームを使えるまでの一本道</figcaption>
+<ol class="path-list"><li><code>src/pages/UsersPage.tsx</code><br><code>import { … } from "../features/users"</code>　「名簿機能から <code>UserForm</code> などを借りる」。<code>..</code> は一つ上のフォルダ、<code>./</code> は今いるフォルダを表します。</li><li><code>src/features/users/index.ts</code><br>このプロジェクトではフォルダ名で読み込むと <code>index.ts</code> が入口になります。そこに書かれた次の行が、部品の置き場を教えます。
+!read src/features/users/index.ts :: export { UserForm,
+</li><li><code>src/features/users/components/UserForm.tsx</code><br>名前・メールの入力、保存・キャンセルのボタンを描く本体です。<code>.tsx</code> はTypeScriptに画面の記法（JSX）も書けるファイルです。</li></ol></figure>
+<p>なぜ入口を一つ通るのでしょう。たとえば <code>UserForm.tsx</code> の置き場を整理したとき、ページが内部のパスを直接使っていたら、すべての呼び出し元も編集します。<code>index.ts</code> を通して同じ名前で提供すれば、移動の影響を名簿機能の中にとどめられます。</p>
+<h2>全体の地図に戻す</h2>
+<table><thead><tr><th>フォルダ</th><th>名簿での具体的な仕事</th></tr></thead><tbody>
+<tr><td><code>app/</code></td><td>起動時の組み立て。<code>providers/AppProviders.tsx</code> が配下の画面に通信結果の保管場所とルーターを用意し、<code>router/AppRoutes.tsx</code> がURLごとの画面を組み合わせる。</td></tr>
+<tr><td><code>layouts/</code> と <code>pages/</code></td><td>共通のログアウトボタンは <code>AppLayout</code>。名簿画面だけの検索・編集対象は <code>UsersPage</code>。共通枠の中に今のページが入る。</td></tr>
+<tr><td><code>features/</code></td><td>ログインを引き受ける <code>auth</code> と、連絡先の入力・取得・保存を引き受ける <code>users</code>。それぞれが外へ提供するものを決める。</td></tr>
+<tr><td><code>shared/</code></td><td>生成された通信関数やブラウザの計測など、特定のページを知らずに使える処理。ここから名簿ページを読むと、共通の処理がその画面に縛られる。</td></tr></tbody></table>
+<p>初めて作るときは、いま必要なファイルから置けば十分です。「どの画面でも使うかもしれない」という理由だけで検索処理を共通フォルダに動かすと、名簿だけの変更でも別の機能を気にすることになります。</p>
+</section>
+<section id="trace"><h1>「山田 春子」で保存した一回を、値と一緒に追う</h1>
+<p>ここまではログイン部品が単独で動くところを確かめました。次は名簿の部品を作ります。その前に、紙の上で一度だけ保存してみましょう。手がかりは <strong>編集対象のIDは「1」、変更した名前は「山田 春子」</strong>という二つの値です。IDは、名前が変わっても同じ人を指すための識別子です。</p>
+<figure><figcaption>時間順の図　同じIDと名前が、誰から誰へ届くか</figcaption>
+<ol class="path-list"><li><b>入力欄 → UserForm</b>　名前を打っても一覧は「山田 花子」のまま。保存を押すと名前とメールを検証し、両方が有効なら二つの値を親へ渡す。</li><li><b>UsersPage → useSaveUser</b>　ページは入力に編集対象のID「1」を添える。この段階で「追加か、既存の人の更新か」を区別できる。</li><li><b>usersApi → 通信関数</b>　IDがあるので <code>editUser</code> を選ぶ。ブラウザは <code>PUT /api/users/1</code> に新しい名前とメールを送る。PUTは指定した対象の更新を伝えるHTTPの操作。</li><li><b>模擬API → ページ</b>　成功か失敗かを示す番号とデータが戻る。<code>200</code> は成功。模擬のログインが切れていれば <code>401</code> で、名簿の書き換えには進まない。</li></ol></figure>
+!read src/features/users/api/usersApi.ts :: const response = :: return userResponseSchema.parse(response.data);
+<p>上の抜粋では <code>id === undefined</code> が「IDをまだ持たない新しい人」を表します。<code>await</code> の次に書いた通信の結果を待ってから <code>response.status</code> を見ます。番号が200以外なら <code>throw</code> が失敗を呼び出し元に知らせ、その下の成功用の処理には進みません。</p>
+<div class="pair"><div><b>成功した画面で確かめる</b>保存済み一覧をもう一度取得し、編集フォームを閉じます。一覧に「山田 春子」があります。</div><div><b>失敗した画面で確かめる</b>「保存できませんでした。」が出ます。フォームを閉じる処理が走らないので、名前欄に「山田 春子」が残り、一覧は「山田 花子」のままです。</div></div>
+<h2>保存は成功したのに、一覧だけが古いとき</h2>
+<p>開発者ツールの Network はブラウザが出した通信の記録です。更新 <code>PUT /api/users/1</code> の行を開き、成功応答に新しい名前が入っているかを見ます。次に一覧取得 <code>GET /api/users</code> の行を探します。GETがなければ、保存のあとで一覧を読み直す指定を確認します。GETの本文まで「春子」なら、今度はページがどの配列を表示しているかを確認します。一度の保存でも、次に開くファイルは観測結果で変わります。</p>
+</section>
+<section id="sequence"><h1>空のフォルダから、どの順番で作るか</h1>
+<p>完成形のフォルダを見て「全部作らなければ」と考えると、どこで間違えたか見えなくなります。名簿で最初に通したい操作は「ログインして一人分の名前を見る」。その操作を小さく分け、各段階で確かめられる結果を一つ決めます。</p>
+<h2>本編の工程と完成時のファイルを照合する</h2>
+<p>工程1・2は要件と設計の検討です。次の工程3から端末で作業を始めます。作る順に並べた下の一覧は、完成時の46ファイルに対応します。工程6では、選択時に下書きが消える問題を再現し、4ファイルを更新して <code>editorReducer.ts</code> を追加します。更新前と更新後で同じパスを使います。</p>
+<!-- project files -->
+<p>工程8では工程6で登録した <code>reportWebVitals.ts</code> の出力を観察します。新しいファイルを作る作業はありません。完成したら工程9で同じ検査をGitHubでも実行します。</p>
+<h2>新しい要望が来たら、何段戻る？</h2>
+<p>「検索した人数を出したい」なら、すでにある行の数をページに表示して終わります。「別の画面でも同じ検索を使いたい」なら、名前とメールを照合する部分を名簿機能の関数に切り出せます。「全件を送れないのでサーバーで検索してほしい」なら、通信に検索語を追加する約束まで戻ります。同じ検索の話でも、必要になる変更の広さは違います。</p>
+<p>次の工程から実際にファイルを作ります。実装の各章には、作るファイル、実行するコマンド、確認する画面が順番に載っています。</p>
+</section>
+<section id="measure"><h1>ビルドした名簿を操作し、三つの計測値を読む</h1>
+<p>テストで「保存できる」ことは分かりました。担当者が「押しても画面がなかなか反応しなかった」と言ったときは、成功件数からは原因が見えません。この工程では、今作った名簿を配布用にビルドした状態で開き、実際の操作と数値を結び付けます。</p>
+<figure><figcaption>一本の時間軸を、異なる問いで見る</figcaption><ol class="path-list"><li><b>開く → 大きな本文や画像が表示される。</b> LCPは初期表示の主要な内容が見えるまでの時間。単位はmsで、1000msが1秒です。</li><li><b>クリックやキー入力 → 次の描画。</b> INPはページ内の操作の応答性を表す時間です。例えばクリック後、まずボタンを押せない表示にしたなら、保存先から返事が来るまでの全時間とは区別します。</li><li><b>表示中の位置を観察する。</b> CLSは予期しない表示のずれを、動いた範囲と距離に応じて集計した値です。時間の単位は付きません。ボタンが下へずれたときと、別画面へ移るため自分がスクロールしたときは意味が違います。</li></ol></figure>
+<h2>値が出るところまで同じ名簿で試す</h2>
+<ol class="path-list"><li>名簿の作業フォルダの端末で下の二行を順に実行します。最初が配布用ファイルの生成、次がそのファイルのローカル配信です。端末は起動したままにします。
+<pre><code>npm run build
+npm run preview -- --host 127.0.0.1</code></pre></li>
+<li>Chromium系ブラウザの新しいタブで、端末の <b>Local</b> に出たURLの末尾に <code>/login</code> を付けて開きます。開発者ツールの <b>Console</b> でログレベルの <b>Verbose</b>（詳細）を選びます。Consoleの設定で <b>Preserve log</b>（ログを保持）も有効にします。ページが隠れるときの記録を残すためです。</li>
+<li>ログイン画面が表示されたら少し待ち、デモ用メール <code>demo@example.com</code> とパスワード <code>demo1234</code> を入力し、ログインをクリックします。名簿で「ユーザー追加」を押し、名前を入力してキャンセルします。</li>
+<li>1〜2秒待って同じタブを再読み込みします。Consoleで <code>CLS</code>、<code>INP</code>、<code>LCP</code> の右に数値が出たかを確認します。INPは利用者の操作が必要です。出なければログレベルと保持設定を確認し、クリックやキー入力を行ってからもう一度ページを離れます。</li></ol>
+<p>同じ一回の計測でも、三つの単位や対象は異なります。CLSの値が0なら「観測した範囲で対象のずれは0」という結果です。次のテーマで待ち時間と記録の読み方を確かめたら、端末でCtrl+Cを押し、最後のGitHubの工程に進みます。</p>
+</section>
+</main><script>
+const draft=document.getElementById("draft-name");
+const saved=document.getElementById("saved-name");
+const report=document.getElementById("save-report");
+document.getElementById("fail-save").onclick=()=>{report.textContent="保存失敗。名簿は「"+saved.textContent+"」のまま。入力欄には「"+draft.value+"」が残り、もう一度保存できます。";};
+document.getElementById("allow-save").onclick=()=>{if(!draft.value.trim()){report.textContent="名前を入力してください。";return;}saved.textContent=draft.value.trim();report.textContent="保存成功。名簿も「"+saved.textContent+"」になりました。";};
+document.getElementById("reset-save").onclick=()=>{draft.value="山田 花子";saved.textContent=draft.value;report.textContent="最初の二つの値に戻しました。";};
+for(const option of document.querySelectorAll('input[name="request"]')){
+  option.onchange=()=>{for(const example of document.querySelectorAll('[data-request]'))example.hidden=example.dataset.request!==option.value;};
+}
+</script></html>

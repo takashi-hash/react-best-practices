@@ -1,0 +1,6 @@
+react-hook-form	src/features/users/components/UserForm.tsx	保存中に利用者へ状況を伝える	<button disabled={isSubmitting}>保存</button>	<button disabled={isSubmitting}>{isSubmitting ? "保存中…" : "保存"}</button>	通常時は「保存」、送信中だけ「保存中…」になります。模擬通信が速すぎる場合は src/pages/UsersPage.tsx の onSave={async (input) => { の直後に await new Promise(resolve => setTimeout(resolve, 1000)); を一時的に1行入れます。名簿で有効な名前とメールを保存すると、約1秒「保存中…」になってからフォームが閉じます。確認後はその待機行も消します。
+zod	src/features/users/schemas/userSchema.ts	名前は2文字以上という仕様に変える	z.string().trim().min(1)	z.string().trim().min(2)	ログイン後に「ユーザー追加」で名前「山」と有効なメールを入力。保存を押してもフォームが残り、「山田」に変えると追加できます。
+storybook	src/features/auth/components/LoginForm.stories.tsx	拒否された理由を別の文言で確認する	ログインできませんでした。	アカウントを確認してください。	npm run storybook で起動し、左側の LoginForm で Rejected を選びます。変更したメッセージだけが表示され、Default には出ません。
+design-tokens	src/shared/styles/app.css	すべてのボタンの強調色を一緒に変える	--accent: #17584f;	--accent: #24478a;	ログインボタンと、ログイン後の追加ボタンが同じ青になります。ボタン個別のCSSに手を加えずに確認できます。
+responsive-layout	src/shared/styles/app.css	長いメールの折り返しが効いている理由を調べる	overflow-wrap: anywhere;	overflow-wrap: normal;	狭い画面で長い英数字が続くメールを表示し、行幅と編集ボタンの位置を比較します。確認後は anywhere に戻します。
+tanstack-query	src/features/users/queries/usersMutations.ts	保存後の更新先が違うとどうなるか、実験して戻す	queryKey: usersQuery.queryKey	queryKey: ["unused-directory"]	開発サーバー上で名前を編集し、保存直後と再読み込み後の一覧を比較。保存先が更新できても画面が古いままになる理由を確認し、必ず元のキーに戻します。

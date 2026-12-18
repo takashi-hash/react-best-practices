@@ -1,0 +1,221 @@
+@src/pages/UsersPage.tsx
+1|../features/users|名簿機能の入口から何を受け取るか|UserForm は描画する部品、usersQuery は一覧の取得設定、useSaveUser は保存処理を準備する関数です。type の付いた名前は型検査だけに使います。ページは API の URL を知る必要がありません。
+13|setSearch|検索欄の値を次の描画へ渡す|角括弧は配列の分割代入です。useState("") の一つ目が今回表示する文字列 search、二つ目が次の値を予約する setSearch です。最初は空文字。setSearch("sato") の後の描画では search が "sato" になります。
+15|closedEditor|「いまの状態」と「操作を渡す関数」を取り出す|useReducer に、次の状態を計算する editorReducer と初期値 closedEditor を渡します。最初は current と pending がともに null。current: editor は current を editor という変数で読む書き方です。二つ目の dispatch に操作を渡すと、React が次の状態を計算します。
+16|formStatus|子の入力が変わったかを後で読む|useRef は描画をまたいで同じ入れ物を保ちます。フォームがなければ current は null。フォームが開くと current.isDirty で変更の有無を読めます。ここに名前そのものは保存しません。
+17|useQuery|一覧の読み込みと保存を分ける|useQuery(usersQuery) の結果が list、useSaveUser() の結果が save です。一覧が表示されたまま保存だけが失敗する場合があるので、list.isError と save.isError を別々に表示できます。
+19|resetSave|前の人の失敗を持ち越さない|useEffect の中身は画面に反映されたあとに動きます。editor が別の人に変わると resetSave() で保存エラーなどを初期化します。確認待ちの pending だけが変わった場合は editor は同じです。
+23|filter|入力から表示する行を計算する|?. は一覧がまだ届いていなければ計算を止めます。filter は条件を満たす行だけを残し、some は名前かメールの片方でも一致すれば true を返します。検索語の前後の空白を trim で除き、両方を小文字にするので「 SATO 」も sato@example.com に一致します。
+28|dirty:|編集ボタンから届いた相手を操作に変える|target は選んだ人、追加なら "new" です。?. でフォームがある時だけ isDirty を読み、値がなければ ?? false で未変更とみなします。山田さんを書き換えて佐藤さんを押すと、select・佐藤さん・true が一つの操作として reducer に届きます。
+31|onChange|キー入力のたびに検索語を書き換える|value は欄に見せる文字、onChange は入力が変わったときに実行する関数です。e.target.value は変更後の文字列全体。setSearch に渡すとページが再び計算され、同じ一覧でも表示行が変わります。
+42|isPending|追加の入口と読み込み中の表示|onClick にはクリック時に openEditor("new") を呼ぶ関数を渡します。保存中は disabled で操作を止めます。list.isPending が真の間は読み込み表示、list.isError なら失敗の案内が出ます。
+47|key={row.id}|一人につき一つの一覧行を描く|rows.map は各 row を li 要素に変換します。key は前後の描画で同じ行を見分ける印です。検索で先頭の人が消えても、佐藤さんの ID は同じなので配列の何番目かに依存しません。
+56|aria-label|同じ「編集」を人ごとに区別する|画面には「編集」と表示しますが、aria-label は「山田 花子を編集」のような操作名になります。() => openEditor(row) は押されたときにその行を渡します。Playwright でも名前を指定して一人を選べます。
+67|length === 0|まだ取得中か、検索結果が空か|rows が未取得なら rows?.length は undefined なので 0 とは一致しません。取得済みで誰も該当しないときだけ「該当するユーザーはいません。」が表示されます。
+68|editorKey|同じ下書きを残す条件|editor があるときだけフォームを描きます。key が user:1 のままなら入力中の「春子」は残ります。切り替えが確定して別の key になるとフォームが作り直され、initial から始まります。新規なら undefined を渡します。ref は変更の有無を読むための接続です。
+73|mutateAsync|保存とキャンセルで閉じる条件を変える|キャンセルはすぐ close。保存は入力に編集対象の id を添えて mutateAsync に渡し、成功時だけ close を送ります。新規は id が undefined なので追加になります。失敗した Promise は catch で受け止め、次の save.isError で利用者に伝えます。
+84|save.isError|失敗しても同じ欄で再送する|editor が残っていて保存だけが失敗したときにエラー文を表示します。フォームの key が変わらないため、401 のあとも名前を打ち直さずに再送できます。
+85|onDiscard|確認への返事を別々に伝える|pending がある間だけ確認画面を出します。「編集を続ける」は keep、「破棄して切り替える」は discard。どちらにも保存の呼び出しがないので、一覧の値は変わりません。
+96|onKeep|確認部品が親から受け取るもの|target は行き先です。onKeep と onDiscard の型 () => void は、引数なしで親に返事を伝える関数です。確認部品は一覧のデータを直接書き換えません。
+105|showModal|ブラウザのダイアログを開いて片付ける|ref は実際の dialog 要素を指します。描画後に showModal() を呼んで背景の操作を止めます。Effect が返す関数は部品を取り除くときに close() を呼ぶ後片付けです。
+111|preventDefault|Esc でも入力を守る|aria-labelledby と aria-describedby は見出しと説明の ID を指します。Esc で onCancel が発生すると、既定の閉じ方を preventDefault で止めて onKeep を呼びます。React 側でも確認待ちが解除されます。
+121|autoFocus|どちらの操作が下書きを捨てるかを示す|三項演算子で追加か相手の名前かを表示します。autoFocus は確認を開いた直後に「編集を続ける」を選択します。破棄が必要なときだけ隣のボタンで onDiscard を呼びます。
+@src/features/users/editorReducer.ts
+1|EditorTarget|いま誰を編集できるか|User は ID を持つ一人分のデータです。縦棒は「どちらか」を表します。EditorTarget は登録済みの User か、新規作成を表す文字列 "new" です。
+5|pending|あり得る組み合わせを型にする|閉じていれば current と pending は両方 null。開いていれば current は必ず存在し、pending は確認中だけ相手になります。「編集していないのに切り替え待ち」という組み合わせを型検査で防げます。
+9|dirty|操作ごとに必要な情報を決める|select のときだけ選んだ相手 target と変更の有無 dirty が必要です。keep や discard はすでに覚えた pending を使えるので、相手をもう一度渡す必要はありません。
+15|closedEditor|初期値とフォームの識別子|閉じた状態を一度定義し初期表示と終了時に共用します。editorKey は新規なら "new"、ID が 1 の人なら "user:1" を返します。名前を打ち直しても ID は変わりません。
+21|return state;|同じ人をもう一度押した場合|state は現在の状態、action は届いた操作。switch は type に対応した case に進みます。select でも両者の識別子が同じなら、その場で元の state を返します。確認を開く必要がないからです。
+27|action.dirty|下書きを守る分岐|編集中かつ変更済みなら、current に山田さんを残し pending に佐藤さんを置いて return します。return したら下の行には進みません。未変更なら最後の return で佐藤さんに直接切り替えます。
+31|...state|「編集を続ける」|...state で元の項目を新しいオブジェクトにコピーし、後ろに書いた pending だけ null に上書きします。current は山田さんのままなので入力欄も残ります。
+33|state.pending ?|「破棄して切り替える」|条件 ? A : B は条件が真なら A、偽なら B。待っていた佐藤さんを current に移し、pending を消します。待ち相手がいなければ元の状態を返します。
+35|closedEditor|編集そのものを終える|保存成功またはキャンセルで close が届きます。両方を null に戻すので、入力欄も確認も消えます。この関数の仕事は次の状態を返すところまでです。
+@src/features/users/components/UserForm.tsx
+1|UserFormStatus|親に何を見せるか|親に見せる UserFormStatus は読み取り専用の isDirty だけです。入力文字列はフォームが管理し、親は別の人を選ぶ瞬間に変更の有無だけを尋ねます。
+8|Promise<void>|追加と編集を同じフォームで受ける|initial? の ? は省略できる印です。追加時は省略、編集時は対象者を受け取ります。onSave は処理の完了を待てる Promise を返し、onCancel はその場で親に終了を伝えます。
+19|defaultValues|変更の基準を作る|useForm の型引数 UserInput は名前とメールです。initial?.name ?? "" は編集なら元の名前、新規なら空文字。isDirty はこの初期値との差を表すので、元の名前に戻すと false になります。resolver は入力を Zod に渡します。
+27|useImperativeHandle|変更の有無を渡す|isDirty が変わると ref 経由で読めるオブジェクトを更新します。親の openEditor は次のクリック時にこの値を調べます。キー入力のたびに親へ下書きを転記する必要がありません。
+28|handleSubmit(onSave)|送信の前に検証する|noValidate でブラウザ独自の警告を抑え、handleSubmit が検証します。有効なときだけ onSave に値を渡します。送信中は fieldset 内の操作を止め、送ったあとで入力が変わるのを防ぎます。
+32|register("name")|入力欄を名前とメールに結びつける|register("name") が返す name、onChange、ref などを {...} で input に渡します。「春子」を入力すると name の値が更新され、送信時に email と一緒に取り出せます。
+40|type="button"|保存とキャンセルを区別する|どちらかにエラーがあれば role="alert" で通知します。保存はフォームを送信し、type="button" のキャンセルは送信せずに onCancel だけを呼びます。
+@src/features/users/api/usersApi.ts
+1|userResponseSchema|生成関数と検証を組み合わせる|users、addUser、editUser は Orval が作った通信関数です。UserInput は送信前の型、userResponseSchema は実際に届いたデータを調べる規則です。
+9|signal|取得した全員を確かめる|一覧の取得に中断用の signal を渡します。200 以外なら throw で失敗にします。array().parse は一人ずつ形を検証し、一人でも ID が欠ければ一覧全体を失敗にします。
+15|id?:|更新先と入力内容を分ける|{ id, input } は一つのオブジェクトから二つの値を取り出す書き方です。id? は省略可能。新規は input だけ、編集は id と input を受け取ります。
+22|addUser(input)|追加か更新かを一か所で決める|id が undefined なら addUser で POST、"1" なら editUser で PUT /api/users/1 を送ります。await は返事を待つ印です。200 でも parse に失敗すると更新は失敗扱いになり、成功時の処理には進みません。
+@src/features/users/queries/usersQueries.ts
+1|queryKey|一覧に共通の名前を付ける|queryKey は取得結果を見分けるキー。useQuery にこの設定を渡すと、必要な時に queryFn が呼ばれ、listUsers に中断用の signal が届きます。検索は取得後に行うためキーに検索語を含めません。
+@src/features/users/queries/usersMutations.ts
+1|useQueryClient()|画面と同じ保管場所を使う|useQueryClient は AppProviders が渡したクライアントを取得します。ここで別のクライアントを作ると画面が読んでいる一覧に更新を伝えられません。
+7|invalidateQueries|保存成功から再取得へ|mutationFn に関数そのものを渡しておくと、ページで mutateAsync を呼んだときに saveUser が実行されます。成功時は同じ queryKey の一覧を古いと印付けし、表示中なら再取得します。矢印の右側で返した Promise の完了も待ちます。
+@src/features/users/schemas/userSchema.ts
+1|trim()|入力を整えてから検証する|trim() で前後の空白を取り除いたあと min(1) で一文字以上か調べます。空白だけなら長さがゼロになり拒否されます。email はメール形式を満たす必要があります。
+7|extend|応答だけに ID を要求する|extend で元の条件を引き継いで id を追加します。追加リクエストは名前とメールで足りますが、返された一人分に ID がなければ次の編集対象を特定できません。
+@src/features/users/index.ts
+1|editorReducer|画面に公開する部品と切り替え規則|export ... from は他のファイルで定義したものをここから使えるようにします。UsersPage は一つの入口から描画する UserForm と、切り替えを決める editorReducer を読み込みます。
+3|usersQuery|一覧取得・保存・検証の入口|usersQuery は取得設定、useSaveUser は更新用の Hook、userSchema は模擬APIでも使う検証規則です。export type の User は型検査に使う名前です。
+@src/features/auth/components/LoginForm.tsx
+1|z.infer|入力の条件から型を得る|schema はメール形式と一文字以上のパスワードを要求します。typeof schema は規則の型、z.infer はその規則を満たす値の型を取り出します。正しいパスワードかの照合は模擬APIの役目です。
+6|onLogin:|親から処理を受け取る|onLogin は入力を受け取って完了を知らせる関数です。error? は省略できる通知文です。親から渡してもらうので Storybook では実際に通信せず拒否された画面を出せます。
+13|zodResolver|入力不足で通信しない仕組み|useForm が返す値から登録・送信・状態の三つを取り出します。zodResolver がフォームと Zod をつなぎ、検証に失敗すると errors に該当欄の情報が入ります。
+18|handleSubmit(onLogin)|送信の入口を一つにする|onSubmit は Enter キーでもボタンでも呼ばれます。handleSubmit は入力を検証してから onLogin を呼ぶ関数を返します。noValidate によりブラウザ固有のエラー表示に遮られず、同じ案内を出せます。
+26|register("email")|入力と送信する項目を対応させる|register の戻り値を {...} で input に展開し、入力の変化を記録します。ラベルが input を囲むのでテストも「メールアドレス」で入力欄を見つけられます。
+38|role="alert"|空欄とログイン拒否を見分ける|errors.email などは端末内の入力検証、error は親から届く通知です。&& の左が真のときだけ右の案内が現れます。送信中は isSubmitting が true となり二重クリックを防ぎます。
+@src/features/auth/hooks/useSession.ts
+1|authenticated: false|ページをまたいで状態を共有する|create で共有ストアを一つ作り、初期値を false にします。複数の部品が useSession でこの値を読むため、ログイン後はページとルーターの両方に変更が届きます。
+8|getSession()|再読み込み時の復元|main.tsx から呼ばれると getSession の返事を待って setState に渡します。模擬セッションが残っていれば { authenticated: true } が入り、最初の画面判定から名簿へ進めます。
+11|loginSession(values)|ログイン結果を通知する|values はメールとパスワードです。await で認証に成功した返事を待ちます。失敗で例外が出ると setState は呼ばれず、呼び出した LoginPage の catch に進みます。
+14|logoutSession()|ログアウト結果を通知する|セッション削除が成功すると認証状態が false に戻り、RequireAuth がログイン画面に切り替えます。
+@src/features/auth/api/authApi.ts
+1|Credentials|通信の入口をまとめる|契約から生成した session、login、logout と送信用の Credentials を読み込みます。成功時に読み取る値は三つとも sessionSchema で検証します。
+8|await session()|未認証と通信失敗を区別する|200 と { authenticated: false } なら正常な未認証です。200 以外なら throw、200 でも中身が不正なら parse で例外になります。起動側が失敗と未認証を区別できます。
+13|login(values)|入力を送信する|login に入力を渡します。wrong を送ると模擬APIが401を返すのでエラーになります。正しい場合は検証済みの認証状態を signIn に返します。
+18|await logout()|終了を確認する|logout はセッション削除の通信を行います。成功応答だけを取り出して signOut に返します。通信できなかった場合は AppLayout がエラーを表示します。
+@src/features/auth/schemas/sessionSchema.ts
+1|boolean|文字列と真偽値を区別する|z.object で応答の形を決めます。false は通りますが "false" は文字列なので通りません。空でない文字列を誤ってログイン済みとして扱うのを防ぎます。
+@src/features/auth/index.ts
+1|restoreSession|認証機能から公開するもの|LoginPage は LoginForm と signIn、起動時は restoreSession、ガードは useSession、共通枠は signOut をこの入口から読みます。生成した通信関数の場所を各画面が知る必要はありません。
+@src/pages/LoginPage.tsx
+1|error={error}|失敗の案内をフォームに渡す|最初の error は空なので通知は表示されません。error={error} の左側は子が受け取る名前、右側はこのページで覚えている文字列です。
+8|signIn(values)|検証後の値を受け取る|try の中でログインを待ちます。成功なら共有状態を読んだルーターが画面を変更します。失敗なら catch で setError を呼び、同じフォームに案内を出します。
+@src/app/router/guards/RequireAuth.tsx
+1|authenticated ?|保護ページへ進めるか|useSession に渡す関数は共有状態から authenticated だけを選びます。真なら Outlet が子ルートを表示し、偽なら Navigate で /login に移ります。replace は元の履歴を置き換えます。API のアクセス可否は別に検証します。
+@src/app/router/AppRoutes.tsx
+1|useSession((state)|URLと認証状態を組み合わせる|Routes は現在の URL に合う Route を探します。authenticated が変わると同じ URL でも表示を再判定します。
+10|/login|入口とログイン画面を選ぶ|/ はまず /users へ進みます。/login では未認証なら LoginPage、認証済みなら /users へ移動。ログインフォームが自分で移動先を決めなくても画面が変わります。
+18|RequireAuth|保護された画面を内側に置く|/users に一致すると外側から RequireAuth → AppLayout → UsersPage の順に表示を試みます。外側が Outlet を出さなければ内側は表示されません。どの URL にも一致しないときは * の案内を使います。
+@src/app/providers/AppProviders.tsx
+1|new QueryClient|同じキャッシュを使い続ける|useState に初期化関数を渡し、この部品が再描画されても同じクライアントを使います。毎回作り直すと、保存後に無効化するはずの一覧と表示側の一覧が別物になり得ます。
+7|BrowserRouter|子の画面に二つの機能を渡す|children はこのタグの内側に書いた要素です。外側から Query のクライアント、内側からブラウザの URL を扱う機能を渡すので、配下のページで両方を使えます。
+@src/layouts/AppLayout.tsx
+1|useQueryClient()|共通の枠にログアウトを置く|保護された子ページの外で Query のクライアントとログアウト用のエラー状態を準備します。複数ページが増えても同じボタンを使えます。
+12|client.clear|ログアウトの順番|signOut の完了を待ってからキャッシュを空にします。前の利用者の一覧を残さないためです。失敗したら catch で通知用の値を true にします。
+25|Outlet|子ページが入る位置|ログアウト失敗時には通知を表示します。Outlet は現在の子ルートを差し込む場所で、/users ならこの位置に名簿が現れます。
+@src/main.tsx
+1|createRoot|HTMLとReactを接続する|index.html の id="root" を探し、React が画面を書き込む場所を作ります。末尾の ! は要素があると型検査に伝える印で、実際の要素を作る機能はありません。
+9|worker.start|順番のある処理を待つ|先に MSW を起動し、次にセッションを復元し、性能の観測を登録します。順番が逆なら、セッションの問い合わせを模擬APIが受け取れない可能性があります。
+13|root.render|認証状態が分かってから描画する|AppProviders の内側に AppRoutes を置きます。これでページから Query と Router を使えます。再読み込み直後に一瞬ログイン画面が出るのも避けられます。
+21|catch|準備が失敗した場合|start の失敗時は catch が起動エラーを同じ root に描きます。通常のログイン拒否と違い、画面を表示するための準備に失敗した段階です。
+@src/app/mocks/browser.ts
+1|demo.session|模擬APIがログイン済みと判断する条件|authenticated() はこのタブの demo.session が文字列 "yes" かを読みます。denied() は401の返事を作ります。このタブの値は学習用で、実サービスで本人を保証する情報には使えません。
+6|JSON.parse|再読み込みで名簿が消えない理由|保存済みの文字列を JSON.parse で配列に戻します。初回は ?? の右にある山田さん一人分を使います。save は逆に JSON.stringify で配列を文字列に変えて保存します。
+13|http.get|セッション確認に応答する|setupWorker に通信先ごとの処理を登録します。GET /api/session は未ログインでも正常に応答し、authenticated の真偽を返します。
+17|request.json|認証用の入力を照合する|POST で受け取った本文を読み、項目とデモの値を照合します。|| のどれかを満たしたら早い段階で401を返します。両方一致したときだけ記録を残します。
+30|removeItem|ログアウトと一覧取得|DELETE は認証記録を消します。GET /api/users は認証済みなら list() の配列、そうでなければ denied() の401を返します。画面の制御とは別の判断です。
+37|safeParse|一人追加する|POST では未認証を先に止め、入力を safeParse します。失敗なら400。成功なら ID を付け、...list() で既存の全員を展開した末尾に新しい人を足し、その一人を返します。
+45|findIndex|指定した人だけを更新する|PUT /api/users/1 の 1 が params.id です。findIndex が見つけられない場合は -1 なので404。見つかれば元の行に検証済みの入力を重ねて ID を残し、保存してから更新した一人を返します。
+@src/shared/observability/reportWebVitals.ts
+1|console.debug|計測が届いたときにログを出す|report は計測結果から name と value を取り出す関数です。たとえば INP と 64 が出たら操作への応答は64ミリ秒。Console の詳細ログを有効にして確認します。
+5|onINP|三つの観測を開始する|onCLS などには report() の実行結果ではなく関数そのものを渡します。ブラウザから値が届くたびに呼ばれます。CLS は単位のないずれの量、LCP と INP はミリ秒です。
+@package.json
+1|"generate"|npm run の後ろの名前を探す|scripts の左が端末で指定する名前、右が実行されるコマンドです。npm run generate は orval を起動して設定ファイルを読みます。dev は開発用、preview はビルド済みの表示用です。
+10|"check"|どの検査で止まったかを読む|check の && は一つ成功したら次へ進む記号です。型検査が失敗すると lint 以降は走りません。build と e2e は別の指示なので check だけでは画面操作まで検証できません。
+20|"dependencies"|アプリで使うパッケージ|type の module はモジュールの読み方を指定します。dependencies は React や Zod などアプリから使うライブラリです。バージョンは右側の数値で指定しています。
+41|"devDependencies"|開発と検証のための道具|TypeScript や Playwright は開発時に使います。npm ci で開発用も入れてから型検査・テストを実行します。下の workerDirectory は MSW のワーカーを書き出す public を指定します。
+@package-lock.json
+1-14|lockfileVersion|依存関係を同じ状態に戻す|packages の空文字の項目がプロジェクト自身です。この後に依存先やその依存先の解決結果も記録されます。作成コマンドの長い英数字は圧縮したファイルです。手で直さず、package.json と組にして npm ci で復元します。
+@.gitignore
+1|node_modules|再生成できるものを区別する|行末の / はフォルダの指定です。依存、ビルド出力、実行レポートは手元で作り直します。画像比較の基準は tests 配下に残すので CI でも同じ画像と比較できます。
+@tsconfig.json
+1|strict|型の間違いをどこで検出するか|strict は未定義の可能性などを厳密に検査します。jsx は TSX の扱い方、noEmit は型検査で JavaScript を書き出さない設定です。配布ファイルの作成は Vite が担当します。
+15|include|検査の対象を確認する|src のほか tests と Storybook の設定も読み込みます。たとえばフォームの引数を変えて Story が古いままなら型検査で気付けます。
+@vite.config.ts
+1|jsdom|開発サーバーと部品テストの設定|react() をプラグインとして登録します。test.include は src 以下の .test.ts と .test.tsx を選び、jsdom で文書や入力欄を扱えるようにします。.spec.ts のブラウザ操作は Playwright 側で実行します。
+@index.html
+1|root|入口から最初の関数をたどる|ブラウザは空の div を用意し、type="module" の script から src/main.tsx を読みます。そこの createRoot が同じ id を探します。片方だけ名前を変えると描画先が見つかりません。
+@contracts/openapi.json
+1|paths|通信先の一覧を読む|paths の下では URL と HTTP メソッドの組が一つの操作です。同じ /api/session でも GET は確認、POST は開始、DELETE は終了です。operationId は生成関数の名前になります。
+8|"session"|認証状態を確認する|GET に対する responses の 200 を開くと、成功時に受け取る JSON の型が分かります。$ref は同じ文書内にある定義への参照です。
+30|"login"|認証情報を送る|POST の requestBody に Credentials を指定します。フォームの二つの値を送り、成功すると Session が届きます。パスワードを認証後の共有状態に入れる必要はありません。
+61|"logout"|セッションを終了する|DELETE の operationId は logout です。画面側の signOut は生成された通信関数の返事を検証してから、共有状態を更新します。
+83|"users"|全員をまとめて取得する|GET の 200 は配列です。items が一行の型を指します。この契約には検索語の引数がないため、今回の絞り込みは取得した一覧に対して行います。
+108|"addUser"|送る形と戻る形を読み分ける|POST の requestBody は UserInput、成功時の responses は User です。名前とメールだけを送って、ID が付いた一人を受け取ります。required は本文を省略できないという指定です。
+140|editUser|更新する人をURLで指定する|/api/users/{id} の中かっこを実際の ID に置き換えます。たとえば /api/users/1 の 1 が更新対象で、名前とメールは本文です。存在しない ID には404を想定しています。
+187|"Session"|何度も使う形を一度定義する|components.schemas は項目をまとめた定義です。Session は認証状態、Credentials はログイン時に送る値です。properties が項目の種類、required の配列が必須項目を表します。
+215|"UserInput"|入力と登録済みの違いを探す|UserInput と User の required を比べてください。保存済みの人には id が必要です。契約を変更したときは生成し直し、呼び出す側と模擬APIも合わせます。
+@orval.config.ts
+1|client: "fetch"|どの仕様から何を作るか|input は読み込む OpenAPI、output.target は出力先、client は通信手段です。npm run generate の後、生成先で addUser を検索します。生成元を変えずに出力だけ直すと次回の生成で消えます。
+@src/shared/api/generated/directory.ts
+7-15|Credentials|認証で送る型と返る型|Credentials はメールとパスワード、Session は authenticated を持ちます。これらは TypeScript の型です。届いた値の検証は authApi が受け持ちます。
+16-20|UserInput|フォームから送る値|interface は値に必要な項目を型として宣言します。UserInput に必要なのは name と email の文字列です。新規作成時はフォームで ID を発行しません。
+21-25|User|一覧で使う一人分|User は id も持つので、編集ボタンが押されたときに対象を決められます。保存応答の ID が欠けていれば usersApi で検出します。
+291-306|await fetch|生成された追加処理の中身|addUser は UserInput を受け、POST の本文を組み立てて fetch を待ちます。返事を読み、data・status・headers の組を返します。呼び出した saveUser が status を判定するのは、HTTP の失敗でも返事を受け取れるためです。
+@public/mockServiceWorker.js
+156-162|fetch|通信を受け取る入口|MSW が配置するワーカーの抜粋です。ブラウザの通信イベントを受け取ります。名簿の内容を変えるときに編集するのは src/app/mocks/browser.ts のハンドラーです。
+@src/shared/styles/app.css
+1|--accent|共通の色を一度定義する|:root に置いた --accent は子孫から使える CSS の変数です。ここを変えると var(--accent) で参照したボタンの色が一緒に変わります。border-box は幅に枠と内側の余白を含めます。
+12|max-width|画面幅に合わせて余白を調整する|max-width は広い画面での行の長さを抑え、左右の auto が中央に寄せます。clamp は画面幅に応じた上下余白に最小値と最大値を設けます。
+31|backdrop|確認中の表示を区別する|fieldset の既定の枠を消し、確認ダイアログの幅を 28rem と画面の90%の小さい方に制限します。::backdrop は確認の背後だけを暗くします。
+47|width: 100%|ラベルの下に入力欄を置く|block は要素を一段ずつ並べます。入力は親の幅を使い、font: inherit はページと同じ文字設定を引き継ぎます。
+60|var(--accent)|定義した色を使う|var は先に定義した変数の値を参照します。通常のボタンすべてに同じ背景を設定し、一つずつ色番号を書く必要をなくします。
+69|overflow-wrap|長いメールでもボタンを残す|flex で文字とボタンを横に並べ、gap で間を空けます。空白のない長いアドレスも anywhere なら途中で折り返せます。狭い画面で編集ボタンが外へ押し出されないか確認します。
+79|role|行の間隔と警告の見え方|li + li は直前にも行があるときだけ余白を付けます。[role="alert"] は通知文を選びます。利用者には色と文章の両方で失敗を知らせます。
+@.storybook/main.ts
+1|stories|Storybookが見本を見つける仕組み|framework で React と Vite の組を選び、stories の ** で src の子孫まで探します。ファイル名が .stories.tsx で終わる LoginForm の見本が対象になります。
+@.storybook/preview.ts
+1|app.css|見本に同じ見た目を適用する|見本を描く領域にも実際のアプリの CSS を読み込みます。ボタンの色が本編と異なるときは、ここで同じファイルを読み込んでいるか確認します。
+@src/features/auth/components/LoginForm.stories.tsx
+1|args|通信なしでフォームを開く|component で対象を指定し、args で共通の引数を渡します。onLogin に空の非同期関数を渡すため、見本で送信しても実際のログイン処理には進みません。
+7|Rejected|通常時と拒否時を比較する|Default は共通の引数だけ、Rejected は error を追加します。画面で二つを切り替えると同じ LoginForm の通知部分だけが変わります。
+@eslint.config.js
+1|recommended|手書きのコードを検査する|ignores で依存や出力物、生成コードを除き、... で TypeScript 向けの推奨設定を展開します。npm run lint の指摘はファイル名と行番号から確認します。
+@.dependency-cruiser.cjs
+1|-public-entry|機能の入口を通るようにする|map は auth と users に同じ規則を一つずつ作ります。from は機能の外から、to は機能の中への依存を選びます。pathNot で index.ts を例外にし、内部ファイルの直接利用を違反とします。
+12|no-cycles|テストと本体の依存を分ける|実行コードから tests への依存を禁じ、別の規則で A → B → A のように元へ戻る依存も検出します。npm run arch で違反した組み合わせを調べます。
+19|shared-is-independent|下の層が画面に依存しないようにする|shared から上位の機能やページを参照する依存、features からアプリの組み立てを参照する依存を検出します。部品がページを必要とすると単独で試しにくくなるためです。
+@knip.json
+1|entry|使われているかをどこから調べるか|entry は参照をたどる出発点です。画面から直接 import されない Story も入口に含めます。ignore は生成ファイルです。未使用と出たら削除前に入口の漏れを調べます。
+@playwright.config.ts
+1|baseURL|テストの行き先と表示条件を決める|testDir が検査する場所です。page.goto("/users") の前に baseURL が付きます。画像を比較するときは viewport も同じ幅と高さにそろえます。
+8|webServer|ビルドした画面を自動起動する|テスト開始前に preview を起動し、指定URLが応答するのを待ちます。strictPort は使用中のポートを勝手に変更しません。変更を試す前に npm run build で dist を更新します。
+@.github/workflows/quality.yml
+1|macos-15|いつどこで実行するか|push と pull_request が開始条件です。verify は macOS で動きます。画像比較の基準も macOS 用なので実行環境の違いによる差分を抑えられます。
+8|node-version|手元と同じ道具を準備する|checkout は対象のコードを取得し、setup-node は Node のバージョンを指定します。npm ci がロックファイルどおりに依存を復元します。
+15|git diff|再生成を忘れていないか|generate 後に git diff --exit-code で追跡中の生成物を比較します。差分が残ると失敗します。契約を変更した場合は手元でも生成し直して差分を確認してください。
+18|npm run e2e|ブラウザ検査まで見届ける|アプリと Storybook をビルドして Chromium を用意し、E2E を実行します。Actions の verify を開き、最後の npm run e2e まで緑になったことを確認します。
+@src/features/auth/api/authApi.test.ts
+1|vi.stubGlobal|正常な通信でも中身を疑う|一時的に fetch を差し替え、真偽値の代わりに文字列 "false" を返します。rejects.toThrow() は処理が失敗することを確認する書き方です。検証を外すとこのテストが失敗します。afterEach で差し替えを戻します。
+@src/features/auth/components/LoginForm.test.tsx
+1|vi.fn()|呼び出しを記録する関数を渡す|vi.fn() は呼び出しを覚えるテスト用の関数です。render に本物の LoginForm を渡し、通信につながる onLogin のところだけこの関数で置き換えます。
+7|not.toHaveBeenCalled|画面と処理の両方を確認する|入力せずにログインを押します。findByRole は通知が出るまで待ちます。その後で submit の呼び出しがゼロ回か確認します。通知を表示しながら送ってしまう不具合も検出できます。
+@src/features/users/api/usersApi.test.ts
+1|[user]|一覧にIDがない場合|fetch に ID のない配列を返させます。AbortController の signal は取得関数の引数です。listUsers が不完全な行を返さず失敗することを確かめます。
+10|saveUser({ input })|送った値がそのまま返ってきた場合|入力には ID が不要ですが、成功応答には必要です。Response.json(input) は ID を足さないので、saveUser が拒否するのが正しい結果です。ここでは実サーバーには接続しません。
+@tests/e2e/users/directory.spec.ts
+1|401|未認証の二つの入口を調べる|goto で /users を直接開き、URL が /login になるまで待ちます。さらに evaluate でブラウザから一覧を要求して401を確認します。画面の遷移と通信の拒否を別々に検証しています。
+10|toHaveScreenshot|見た目と操作の検査を分ける|toHaveScreenshot はログイン画面を基準画像と比較します。AxeBuilder は現在のページを自動検査し、検出した違反が空配列か確認します。両方が通ってもキーボードでの操作は別途試します。
+13|wrong|同じフォームでやり直す|fill は現在の値を置き換えます。wrong で拒否の通知が出たあと、正しい値を入れて名簿の表示を待ちます。通知だけ出て再送できない不具合を見つけられます。
+22|sato|追加した相手を検索して編集する|佐藤さんを登録し、検索すると山田さんが表示されなくなることを確認します。「佐藤を編集」という名前で行を特定し、保存後に再読み込みします。画面上だけの変更なら次の照合で失敗します。
+33|ログアウト|保存とアクセス制御の確認|再読み込み後にも変更した名前があるかを調べ、ログアウトしてから /users を直接開きます。再び /login に戻れば保護が働いています。
+40|山田 春子|保存失敗の準備|別のテストでログインし、名前欄を「山田 春子」に書き換えます。name は入力欄を後から探すための手がかりであり、文字列そのものではありません。
+49|toHaveValue|下書きが残ることを検証する|模擬APIのセッションだけ消し、保存を押します。通知が「保存できませんでした。」となり、同じ入力欄の値が「山田 春子」なら、エラー後も入力を保持できています。
+56|setItem|再入力せずに再送できるか|模擬セッションを戻し、fill せず保存を押します。新しい名前の編集ボタンが見え、名前欄がなくなったことから一覧の更新とフォームの終了を確認します。
+@tests/e2e/users/editor-switch.spec.ts
+1|beforeEach|各テストの開始条件をそろえる|beforeEach はテストごとにログインして一覧の見出しを待ちます。先のテストで作った人や認証状態に依存しません。
+11|dialog|確認相手を指定する|名前欄と二人の編集ボタン、ダイアログをそれぞれ探す条件を定義します。この時点で佐藤さんがいなくても、実際の操作時に要素を探します。
+18|toHaveCount(0)|同じ人を選び直す|二人目を登録し、山田さんを書き換えてから再び山田さんを押します。確認がゼロ件で下書きが残れば、同じ人を選んだ分岐が正しく動きました。
+29|toBeFocused|確認を開いて編集に戻る|別の人を押して相手の名前を確認し、「編集を続ける」にフォーカスがあるか調べます。続けると山田さんの入力済みの名前とメールが両方残ります。
+36|破棄して切り替える|変わる値と残る値を検査する|検索を sato にして破棄を選びます。入力欄は佐藤さんに変わり、検索欄は sato のままです。検索を消して山田さんを開き直すと保存前の名前に戻ります。
+49|Escape|元の値に戻した場合|メールを変えて新規追加を押し、Esc で戻ると編集中の値が保持されます。元のメールに戻して同じ操作をすると、isDirty が false なので確認なしに空欄が開きます。
+67|田中|新規の下書きも保護する|まだ ID のない「田中」を入力して別の人を選びます。編集を続けたときに値が残るか調べます。新規用の key が途中で変わるとこの検査に失敗します。
+@tests/e2e/users/directory.spec.ts-snapshots/login-darwin.png
+image|基準画像の復元|これはログイン画面の正解として保存した PNG です。作成コマンドは長い英数字をバイト列に戻し、圧縮を解いて画像を書き出します。テストは今回の画面と画像を比較します。差分が出たら更新前に意図した変更かを確認します。
+@initial:src/pages/UsersPage.tsx
+1|setEditor|最初は選択を一つ覚える|search は検索文字、editor は null・"new"・登録済みの人のどれかです。別の人をクリックしたときに確認を待つ場所はまだありません。
+12|filter|取得した一覧から検索する|list.data があれば filter で行を選びます。名前かメールのどちらかが検索語を含むかを some で確認します。検索語を消すと全員が一致します。
+19|setEditor(value)|なぜ下書きが消えるのか|openEditor は前の保存結果を初期化し、選んだ相手でただちに editor を上書きします。フォームが未保存かは調べていません。この箇所を工程6で変更します。
+23|onChange|検索と追加の操作を結び付ける|入力すると setSearch に新しい文字が渡り、表示する行が変わります。追加ボタンは "new" を渡して空のフォームを開きます。
+37|openEditor(row)|一覧から一人を選ぶ|map が一行ずつボタンを作ります。onClick で対応する row を渡します。該当者がいない場合だけ0件の案内を出します。
+57|key=|フォームの初期値が切り替わる瞬間|editor があるときだけ UserForm を表示します。山田さんから佐藤さんへ変えると key が変わり、前の入力欄はなくなります。保存していない「春子」もこの時点で消えます。
+62|onSuccess|通信失敗では閉じない|新規なら ID を省略し、編集なら対象の ID を入力と一緒に送ります。成功時にだけ setEditor(null) を実行し、失敗したら save.isError で通知します。
+@initial:src/features/users/components/UserForm.tsx
+1|onSave|親との約束|初期値 initial と保存・キャンセルの関数を受け取ります。保存時に入力を親に返せますが、入力が変わったことを親が知る仕組みはまだありません。
+14|defaultValues|最初の値を決める|編集時は initial の名前とメールから開始します。zodResolver で入力条件を確認して、errors と送信中の状態を取り出します。
+22|register|送信の入口|register が入力欄をフォームと結び、handleSubmit は検証に成功した場合にだけ onSave を呼び出します。
+33|onCancel|エラー表示と終了操作|入力エラーを通知します。保存中は保存ボタンを無効化し、キャンセルは type="button" で送信を起こさずに親へ終了を依頼します。
+@initial:src/features/users/index.ts
+1|usersQuery|最初に公開するもの|フォーム、一覧の取得設定、保存用の Hook、検証規則と型を公開します。工程6で切り替え規則を作ったら、この入口にも export を追加します。
+@initial:src/shared/styles/app.css
+1|--accent|共通の色と幅|:root で強調色を決め、main の最大幅を制限します。フォームと一覧行に同じ背景と角丸を指定します。
+31|var(--accent)|入力とボタン|入力欄は親の幅を使い、ボタンは最初に定義した強調色を参照します。色を変えるときは定義元を変更します。
+53|anywhere|長い文字の折り返し|flex で行を横に並べます。メールには空白がないので、overflow-wrap: anywhere で長いときに折り返して編集ボタンの場所を確保します。

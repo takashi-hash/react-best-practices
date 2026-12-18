@@ -1,0 +1,11 @@
+<figure class="cache-lab">
+<figcaption>保存先と表示を一手ずつ比べる（通信の流れを表す模型）</figcaption>
+<p>まず名前札を <code>other</code> のままにして①と②を押します。保存先と一覧に違う名前が残ったら、名前札に <code>users</code> と入力して、もう一度②を押してください。</p>
+<dl><div><dt>APIの保存先</dt><dd data-server>山田 花子</dd></div><div><dt>表示中の一覧　<code>["users"]</code></dt><dd data-list>山田 花子</dd></div></dl>
+<button type="button" data-save>① 春子への保存が成功</button>
+<label>古くなったと知らせる名前札 <input data-key value="other" spellcheck="false"></label>
+<button type="button" data-notify>② 一覧に知らせる</button>
+<button type="button" data-reload>画面を再読み込みする場合</button>
+<button type="button" data-reset>最初に戻す</button>
+<output aria-live="polite">保存前。どちらも「山田 花子」です。</output>
+</figure>

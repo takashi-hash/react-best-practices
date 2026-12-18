@@ -1,0 +1,24 @@
+<p>名簿の名前を直して保存する機能を、空のフォルダから作ります。工程を選ぶと、そこで技術を使う理由と、完成したプロジェクトで読むファイルが分かります。</p>
+<div class="roadmap">
+  <div class="steps" role="group" aria-label="名簿SPAの9工程"><!-- buttons --></div>
+  <div class="decisions" aria-live="polite"><!-- decisions --></div>
+</div>
+<p class="road-more"><a data-go="architecture/sequence" href="#architecture/sequence">作成順に全ファイルを見る →</a></p>
+<details id="other-cases">
+  <summary>比較演習　講座検索や予約変更では、設計がどう変わる？</summary>
+  <p>ここでは名簿以外の画面を例に、設計で迷う10の観点を比べます。たとえば名簿は全員を取得するので、検索語はページだけで管理できます。講座の一部しか取得していない場合も同じでしょうか。下の図で「状態管理」「取得と更新」を選んで確かめてください。</p>
+  <!-- comparison -->
+</details>
+<script>
+(() => {
+  const buttons = document.querySelectorAll(".roadmap .steps button[aria-controls]");
+  for (const button of buttons) {
+    button.onclick = () => {
+      for (const item of buttons) {
+        item.setAttribute("aria-pressed", String(item === button));
+        document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
+      }
+    };
+  }
+})();
+</script>

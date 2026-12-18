@@ -1,0 +1,114 @@
+{
+  "dependency-injection": [
+    "const calls = [];\nconst onSave = name => calls.push(name);\nonSave(\"春子\");\nreturn calls;",
+    [
+      "花子"
+    ],
+    [
+      "onSave(\"春子\")",
+      "onSave(\"花子\")"
+    ]
+  ],
+  "functions-and-constants": [
+    "const users = ['Bob', 'Ada'];\nconst rows = users.sort();\nreturn {表示: rows, 元の先頭: users[0]};",
+    {
+      "表示": [
+        "Ada",
+        "Bob"
+      ],
+      "元の先頭": "Bob"
+    },
+    [
+      "users.sort()",
+      "[...users].sort()"
+    ]
+  ],
+  "security": [
+    "const authenticated = false;\nreturn authenticated ? 200 : 401;",
+    200,
+    [
+      "= false",
+      "= true"
+    ]
+  ],
+  "react-router": [
+    "const authenticated = false;\nreturn authenticated ? '/users' : '/login';",
+    "/users",
+    [
+      "= false",
+      "= true"
+    ]
+  ],
+  "zod": [
+    "const input = '   ';\nreturn input.length > 0 ? '受付' : '入力エラー';",
+    "入力エラー",
+    [
+      "input.length",
+      "input.trim().length"
+    ]
+  ],
+  "state-management": [
+    "const users = ['Ada', 'Bob'];\nconst query = 'a';\nreturn users.filter(name => name.toLowerCase().includes(query));",
+    [
+      "Bob"
+    ],
+    [
+      "= 'a'",
+      "= 'bo'"
+    ]
+  ],
+  "rendering": [
+    "const users = [{id:'a',name:'Ada'}, {id:'b',name:'Bob'}];\nconst key = (user,index) => index;\nconst bobKey = rows => rows.map(key).at(-1);\nreturn [bobKey(users), bobKey(users.slice(1))];",
+    [
+      "b",
+      "b"
+    ],
+    [
+      "=> index",
+      "=> user.id"
+    ]
+  ],
+  "design-tokens": [
+    "const primary = '緑';\nreturn {保存: primary, ログイン: primary};",
+    {
+      "保存": "青",
+      "ログイン": "青"
+    },
+    [
+      "'緑'",
+      "'青'"
+    ]
+  ],
+  "storybook": [
+    "const args = {error: ''};\nreturn args.error || '通常表示';",
+    "認証できません",
+    [
+      "error: ''",
+      "error: '認証できません'"
+    ]
+  ],
+  "test-driven-development": [
+    "const accepts = name => name.length > 0;\nreturn accepts('山田') && !accepts('   ') ? '合格' : '失敗';",
+    "合格",
+    [
+      "name.length",
+      "name.trim().length"
+    ]
+  ],
+  "contract-testing": [
+    "const response = {id: 1, name:'山田'};\nreturn typeof response.id === 'string' ? '契約と一致' : '型が不一致';",
+    "契約と一致",
+    [
+      "id: 1",
+      "id: '1'"
+    ]
+  ],
+  "feature-flags": [
+    "const enabled = false;\nconst group = '試験利用';\nreturn enabled && group === '試験利用' ? '新しい編集画面' : '従来画面';",
+    "新しい編集画面",
+    [
+      "= false",
+      "= true"
+    ]
+  ]
+}

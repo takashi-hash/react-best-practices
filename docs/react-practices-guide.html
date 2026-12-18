@@ -1,0 +1,223 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>React 設計実習帳</title><style>*{box-sizing:border-box}body{margin:0;color:#233933;background:#faf9f5;font:16px/1.75 system-ui,sans-serif}aside{background:#133d36;color:white;position:fixed;inset:0 auto 0 0;width:255px;padding:28px 16px;overflow:auto}aside strong{display:block;padding:0 10px 18px}nav a{display:block;color:#deeee7;padding:5px 10px;text-decoration:none;border-radius:5px}nav a[aria-current]{background:#d0efcb;color:#14392f}main{margin-left:255px;max-width:1150px;padding:44px clamp(18px,5vw,75px)}h1{font-size:clamp(28px,4vw,45px);line-height:1.25;margin:.4em 0}h2{font-size:21px;margin:1.6em 0 .5em}.intro{font-size:19px}.pair,.flow{display:flex;gap:12px;align-items:stretch}.pair figure,.flow span{flex:1;background:white;border:1px solid #b8cdc4;border-radius:8px;padding:14px;margin:0;min-width:0}.flow{align-items:center;color:#20544c}.flow span{text-align:center}.pair figure:last-child{background:#eaf4e9}figure pre{padding:0;color:inherit;background:none}pre{overflow:auto;background:#173730;color:#f1faf2;padding:15px;border-radius:6px;font:14px/1.65 ui-monospace,monospace}figcaption,summary{font-weight:650}article{background:white;border-left:4px solid #549078;padding:8px 14px;margin:16px 0}article p{margin:0}a{color:#21625a;overflow-wrap:anywhere}summary{cursor:pointer}details{padding:10px 0}footer{border-top:1px solid #c6d1c9;margin-top:28px;padding-top:14px}button{font:inherit}#menu{display:none}@media(max-width:760px){aside{position:static;width:100%;padding:10px 16px}aside strong{display:inline;padding:0}#menu{display:inline;margin-right:12px}nav:not(.open){display:none}main{margin:0;padding:16px}.pair,.flow{flex-direction:column;align-items:stretch}.flow b{transform:rotate(90deg);text-align:center}}.comparison,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.comparison>div,.results>div{background:#fff;border:1px solid #c3cdc5;border-top:4px solid #ac6847;border-radius:8px;padding:14px;min-width:0}.comparison>div:last-child,.results>div:last-child{border-top-color:#338269}.comparison h3{margin:0}.comparison pre{white-space:pre-wrap;overflow-wrap:anywhere}.route{font-weight:650}.experiment{background:#eaf1ec;padding:16px;border-radius:8px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.controls button{border:1px solid #286553;border-radius:6px;background:white;color:#164c3f;padding:5px 12px;cursor:pointer}.results output{display:block;white-space:pre-line}.experiment>p{margin:0}@media(max-width:760px){.comparison,.results{grid-template-columns:1fr}}</style><aside><button id="menu" aria-controls="topics" aria-expanded="false">目次</button><strong>React 設計実習帳</strong><nav id="topics" aria-label="テーマ"><a href="#colocation">コロケーション</a><a href="#purity">純粋関数の置き場</a><a href="#constants">定数の置き場</a><a href="#state">state の選び方</a><a href="#updates">直前の state から更新する</a><a href="#keys">key と下書きのリセット</a><a href="#effects">イベントと Effect</a><a href="#hooks">カスタム Hook と状態の共有</a><a href="#components">親と子の責務</a><a href="#refs">ref と state の使い分け</a><a href="#testing">利用者の操作でテストする</a></nav></aside><main><section id="colocation"><h1 tabindex="-1">コロケーション</h1><p class="intro">ログインに失敗したときの表示を直すとします。フォームの実装と、その動作を確かめるものを同じ場所で見つけられるようにするのがコロケーションです。</p><div class="pair"><figure><figcaption>配置前の例 · 種類ごとに分散</figcaption><pre>src/
+├─ components/
+│  └─ LoginForm.tsx
+├─ stories/
+│  └─ LoginForm.stories.tsx
+└─ tests/
+   └─ LoginForm.test.tsx</pre></figure><figure><figcaption>このプロジェクト · 部品のそばに配置</figcaption><pre>src/features/auth/
+└─ components/
+   ├─ LoginForm.tsx
+   ├─ LoginForm.stories.tsx
+   └─ LoginForm.test.tsx</pre></figure></div><small>左は比較用の仮想例です。右は実在する3ファイルを抜粋しています。</small><p>左図では、開発者が3つの場所を巡ってファイル名から対応関係を調べます。右図では同じフォルダを一度開けば、表示を作るコード、失敗時の見本、入力不足のテストが見つかります。下の3ファイルで、それぞれ何を確かめられるか見比べてください。</p><h2>実装を読む</h2><article><p><strong>error を受け取って画面に表示する箇所</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/auth/components/LoginForm.tsx#L40">src/features/auth/components/LoginForm.tsx</a><pre><code>      )}
+      {error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{error}&lt;/p&gt;}
+      &lt;button disabled={isSubmitting}&gt;ログイン&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></article><article><p><strong>Rejected は error を渡して失敗時の見本を作る</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/auth/components/LoginForm.stories.tsx#L1">src/features/auth/components/LoginForm.stories.tsx</a><pre><code>import type { Meta, StoryObj } from &quot;@storybook/react-vite&quot;;
+import { LoginForm } from &quot;./LoginForm&quot;;
+export default {
+  component: LoginForm,
+  args: { onLogin: async () =&gt; {} },
+} satisfies Meta&lt;typeof LoginForm&gt;;
+export const Default: StoryObj&lt;typeof LoginForm&gt; = {};
+export const Rejected: StoryObj&lt;typeof LoginForm&gt; = {
+  args: { error: &quot;ログインできませんでした。&quot; },
+};</code></pre></article><article><p><strong>入力不足なら通知が現れ、送信されないことを検証する</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/auth/components/LoginForm.test.tsx#L1">src/features/auth/components/LoginForm.test.tsx</a><pre><code>import { expect, it, vi } from &quot;vitest&quot;;
+import { fireEvent, render, screen } from &quot;@testing-library/react&quot;;
+import { LoginForm } from &quot;./LoginForm&quot;;
+it(&quot;入力不足の送信を止める&quot;, async () =&gt; {
+  const submit = vi.fn();
+  render(&lt;LoginForm onLogin={submit} /&gt;);
+  fireEvent.click(screen.getByRole(&quot;button&quot;, { name: &quot;ログイン&quot; }));
+  expect(await screen.findByRole(&quot;alert&quot;)).toBeTruthy();
+  expect(submit).not.toHaveBeenCalled();
+});</code></pre></article><h2>判断してみる</h2><p>ログインしてから名簿を編集するテストも、フォームの隣に置く？</p><details><summary>答えと理由を読む</summary><p>このプロジェクトでは tests/e2e/ に置きます。フォームを別の部品に替えても、この利用者の操作は引き続き確認したいからです。置き場に迷ったら「この部品を消すとき、一緒に消すか？」と考えます。</p></details><footer><a href="https://kentcdodds.com/blog/colocation">出典 · Kent C. Dodds「Colocation」</a>　／　<a href="#purity">次へ · 純粋関数の置き場</a></footer></section><section id="purity" hidden><h1 tabindex="-1">純粋関数の置き場</h1><p class="intro">同じ名簿と検索語なら同じ結果が返り、元の名簿にも手を加えない。こうした計算はレンダーが繰り返されても安全です。</p><div class="flow"><span>名簿と検索語</span><b aria-hidden="true">→</b><span>filter で絞り込む</span><b aria-hidden="true">→</b><span>表示する行</span></div><p>この画面だけで使う短い計算は画面内に置けます。条件に名前を付けたいときは同じファイルの関数に、名簿の別画面でも同じ検索仕様を使うときは features/users/utils/ に切り出すのが配置の一例です。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>sort は配列そのものを並べ替えます。表示の準備だけで元の順番まで変わります。</p><p class="route">受け取った配列 → 直接並べ替え</p><pre><code>const visible = users.sort(byName);</code></pre></div><div><h3>改善後</h3><p>コピーを並べ替えると、ほかの画面は受け取った元の順番を使い続けられます。</p><p class="route">受け取った配列 → コピー → 並べ替え</p><pre><code>const visible = [...users].sort(byName);</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="purity"><p>「名前順に表示」を押し、別の画面も参照している元の名簿の順番を見てください。</p><div class="controls"><button type="button" data-act="0">名前順に表示</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>filter は条件を満たす行を新しい配列に集める</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L14">src/pages/UsersPage.tsx</a><pre><code>  const rows = list.data?.filter((row) =&gt;
+    [row.name, row.email].some((value) =&gt;
+      value.toLowerCase().includes(search.trim().toLowerCase()),
+    ),
+  );</code></pre></article><h2>判断してみる</h2><p>受け取った配列を並べ替えて表示するなら？</p><details><summary>答えと理由を読む</summary><p>元の配列を直接 sort すると呼び出し元の順番まで変わります。[...rows].sort(...) のようにコピーを作ってから並べ替えます。</p></details><footer><a href="https://react.dev/reference/rules/components-and-hooks-must-be-pure">出典 · React 公式</a>　／　<a href="#constants">次へ · 定数の置き場</a></footer></section><section id="constants" hidden><h1 tabindex="-1">定数の置き場</h1><p class="intro">定数を探すときは、その値を使う処理がどこにあるかを見ます。名簿一覧のキャッシュキーは、データ取得方法と一緒に定義されています。</p><div class="flow"><span>一覧の取得方法</span><b aria-hidden="true">→</b><span>usersQuery にまとめる</span><b aria-hidden="true">→</b><span>画面は定義を参照</span></div><p>このプロジェクトの配置判断は「同じ理由で変わるか」です。画面だけの表示上限なら画面のそば、複数機能が同じ表示方針を共有するようになれば shared/constants/ が候補です。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>同じ数値という理由で共用すると、履歴の要望が名簿にも波及します。</p><p class="route">一つの定数 → 名簿・履歴</p><pre><code>const LIMIT = 20;
+showUsers(LIMIT);
+keepHistory(LIMIT);</code></pre></div><div><h3>改善後</h3><p>名簿の上限は画面のそば、履歴の上限は履歴処理のそばに置けば、それぞれ変更できます。</p><p class="route">表示上限 → 名簿 ｜ 保存上限 → 履歴</p><pre><code>const PAGE_SIZE = 20;
+const HISTORY_LIMIT = 20;
+showUsers(PAGE_SIZE);
+keepHistory(HISTORY_LIMIT);</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="constants"><p>「履歴を5件に変更」を押し、今回の変更対象に含まれない名簿の表示上限も確認してください。</p><div class="controls"><button type="button" data-act="0">履歴を5件に変更</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>queryKey と queryFn を一緒に読む</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/users/queries/usersQueries.ts#L1">src/features/users/queries/usersQueries.ts</a><pre><code>import { queryOptions } from &quot;@tanstack/react-query&quot;;
+import { listUsers } from &quot;../api/usersApi&quot;;
+
+export const usersQuery = queryOptions({
+  queryKey: [&quot;users&quot;],
+  queryFn: ({ signal }) =&gt; listUsers(signal),
+});</code></pre></article><h2>判断してみる</h2><p>名簿の表示上限と履歴の保存上限が両方20なら、一つの定数にする？</p><details><summary>答えと理由を読む</summary><p>履歴の保存期間や件数を変えたときに名簿まで変える必要がなければ、それぞれの仕様を使う場所に別々に置きます。</p></details><footer><a href="https://kentcdodds.com/blog/colocation">出典 · Kent C. Dodds「Colocation」</a>　／　<a href="#state">次へ · state の選び方</a></footer></section><section id="state" hidden><h1 tabindex="-1">state の選び方</h1><p class="intro">何を覚えておけば画面を組み立て直せるかを考えます。入力された検索語を覚えれば、表示する行は取得済みの一覧から計算できます。</p><div class="flow"><span>入力は search に保存</span><b aria-hidden="true">→</b><span>一覧と組み合わせる</span><b aria-hidden="true">→</b><span>rows を表示</span></div><p>表示行も state に保存すると、入力変更とデータ更新の両方で同期が必要になります。editor は閉じた状態・新規・編集中の人を一つの値で表し、追加と編集が同時に開く組み合わせを防ぎます。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>入力時だけ表示行を保存すると、追加データの到着時に古い行が残ります。</p><p class="route">入力 → 表示行を保存 → 更新漏れ</p><pre><code>function search(q) {
+  setQuery(q);
+  setRows(filter(users, q));
+}</code></pre></div><div><h3>改善後</h3><p>検索語と最新の名簿から毎回表示行を計算します。</p><p class="route">現在の入力 ＋ 最新の名簿 → 表示行</p><pre><code>const rows = filter(users, query);</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="state"><p>「Aで検索」のあとに「Amyを受信」を押します。検索語が同じままデータだけ増えたときの表示を比べてください。</p><div class="controls"><button type="button" data-act="0">Aで検索</button><button type="button" data-act="1">Amyを受信</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>search、editor、rows のうち state として保持するものを探す</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L9">src/pages/UsersPage.tsx</a><pre><code>export function UsersPage() {
+  const [search, setSearch] = useState(&quot;&quot;);
+  const [editor, setEditor] = useState&lt;User | &quot;new&quot; | null&gt;(null);
+  const list = useQuery(usersQuery);
+  const save = useSaveUser();
+  const rows = list.data?.filter((row) =&gt;
+    [row.name, row.email].some((value) =&gt;
+      value.toLowerCase().includes(search.trim().toLowerCase()),
+    ),
+  );</code></pre></article><h2>判断してみる</h2><p>検索語をURLに置くと役立つのはいつ？</p><details><summary>答えと理由を読む</summary><p>検索結果をブックマークしたり、検索済みの画面を同僚に送ったりしたいときです。この実装ではページ内の入力として保持しています。</p></details><footer><a href="https://react.dev/learn/choosing-the-state-structure">出典 · React 公式</a>　／　<a href="#updates">次へ · 直前の state から更新する</a></footer></section><section id="updates" hidden><h1 tabindex="-1">直前の state から更新する</h1><p class="intro">次の値が入力から決まる場合と、前の値を使って計算する場合では、更新の書き方を選べます。</p><div class="flow"><span>検索欄に入力</span><b aria-hidden="true">→</b><span>イベントから値を読む</span><b aria-hidden="true">→</b><span>setSearch に渡す</span></div><p>下の検索欄では次の文字列をそのまま渡します。将来、選択済み名簿にユーザーを追加する機能なら、setSelectedIds(ids => [...ids, row.id]) と書けばキュー内の直前の配列に追加できます。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>2回とも同じレンダー時点の count を読んで、同じ値を指定します。</p><p class="route">0 → 1を指定 → 1を指定</p><pre><code>setCount(count + 1);
+setCount(count + 1);</code></pre></div><div><h3>改善後</h3><p>更新関数なら、先に実行した更新の結果を次の更新が受け取ります。</p><p class="route">0 → 1を足す → さらに1を足す</p><pre><code>setCount(n =&gt; n + 1);
+setCount(n =&gt; n + 1);</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="updates"><p>「2件加算」を押します。一つのイベントで更新を2回依頼した結果です。</p><div class="controls"><button type="button" data-act="0">2件加算</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>検索欄はイベントから次の値を取得する</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L29">src/pages/UsersPage.tsx</a><pre><code>          type=&quot;search&quot;
+          value={search}
+          onChange={(e) =&gt; setSearch(e.target.value)}
+        /&gt;</code></pre></article><h2>判断してみる</h2><p>同じクリックで件数を2増やすとき、setCount(count + 1) を2回呼ぶと？</p><details><summary>答えと理由を読む</summary><p>同じレンダーが見ていた count を2回読むため、両方とも同じ値を指定します。setCount(n => n + 1) を2回なら、順に直前の結果へ1を足します。</p></details><footer><a href="https://react.dev/learn/queueing-a-series-of-state-updates">出典 · React 公式</a>　／　<a href="#keys">次へ · key と下書きのリセット</a></footer></section><section id="keys" hidden><h1 tabindex="-1">key と下書きのリセット</h1><p class="intro">React は画面ツリー上の位置や部品の型、key を手掛かりに入力状態を引き継ぎます。この個別演習では、切り替え確認を加える前の名簿から二つのkeyの働きを読みます。完成した名簿では、未保存の編集を破棄すると決めたときに初めて、相手のフォームに切り替わります。</p><div class="flow"><span>Aさんを編集中</span><b aria-hidden="true">→</b><span>Bさんの編集を押す</span><b aria-hidden="true">→</b><span>Bさんの初期値から開始</span></div><p>行には同じ人を識別するIDを使い、フォームには編集中の人を識別するキーを付けます。対象が変わるとフォームが作り直され、前の人の入力が残りません。コンポーネントの定義もファイルのトップレベルに置くと、親のレンダーごとに型が変わる問題を防げます。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>同じ位置・型のフォームが残ると、初回だけ設定した入力値も引き継がれます。</p><p class="route">Aのフォーム → Bでも同じ入力状態</p><pre><code>&lt;UserForm initial={user} /&gt;</code></pre></div><div><h3>改善後</h3><p>別の人を選んだときだけキーが変わり、その人の初期値でフォームを作り直します。</p><p class="route">Aのフォーム → ID変更 → Bのフォーム</p><pre><code>&lt;UserForm key={user.id} initial={user} /&gt;</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="keys"><p>「Aの下書きを変更」してから「Bを編集」を押します。フォームの入力欄に残る名前を見比べてください。</p><div class="controls"><button type="button" data-act="0">Aの下書きを変更</button><button type="button" data-act="1">Bを編集</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>一覧で人を追跡する key</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L40">src/pages/UsersPage.tsx</a><pre><code>            &lt;li key={row.id}&gt;
+              &lt;span&gt;
+                &lt;strong&gt;{row.name}&lt;/strong&gt;
+                &lt;br /&gt;</code></pre></article><article><p><strong>編集対象の切り替えを伝える key</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L58">src/pages/UsersPage.tsx</a><pre><code>        &lt;UserForm
+          key={editor === &quot;new&quot; ? &quot;new&quot; : editor.id}
+          initial={editor === &quot;new&quot; ? undefined : editor}
+          onCancel={() =&gt; setEditor(null)}
+          onSave={async (input) =&gt; {
+            await save
+              .mutateAsync(
+                { id: editor === &quot;new&quot; ? undefined : editor.id, input },</code></pre></article><h2>判断してみる</h2><p>検索で先頭の行が消える一覧に、配列の位置を key として使うと？</p><details><summary>答えと理由を読む</summary><p>先頭に繰り上がった別の人が同じ位置のキーを引き継ぎます。行に入力欄などがあると別の人へ状態が引き継がれ得ます。</p></details><footer><a href="https://react.dev/learn/preserving-and-resetting-state">出典 · React 公式</a>　／　<a href="#effects">次へ · イベントと Effect</a></footer></section><section id="effects" hidden><h1 tabindex="-1">イベントと Effect</h1><p class="intro">「利用者が押したから実行する処理」と「外部の仕組みと同期し続ける処理」を見分けます。</p><div class="flow"><span>ログインを送信</span><b aria-hidden="true">→</b><span>onLogin が呼ばれる</span><b aria-hidden="true">→</b><span>認証結果を反映</span></div><p>認証リクエストは送信した瞬間に実行します。画面が表示された回数に依存させると、意図しない送信につながります。Effect が適する例は外部イベントの購読です。登録したリスナーは cleanup で外します。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>送信済みフラグが残り、メールを直すだけでEffectが再び通信します。</p><p class="route">送信済み ＋ メール変更 → 通信</p><pre><code>useEffect(() =&gt; {
+  if (submitted) signIn(email);
+}, [submitted, email]);</code></pre></div><div><h3>改善後</h3><p>送信イベントに通信を結び付ければ、入力の修正だけでは送信されません。</p><p class="route">送信操作 → 通信</p><pre><code>function handleSubmit() {
+  signIn(email);
+}</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="effects"><p>入力を終えた状態から「送信」を押し、その後「メールを修正」を押します。追加の送信を頼んでいないのに通信が増える側を確認してください。</p><div class="controls"><button type="button" data-act="0">送信</button><button type="button" data-act="1">メールを修正</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>ログイン操作を受け取った場所で signIn を呼ぶ</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/LoginPage.tsx#L6">src/pages/LoginPage.tsx</a><pre><code>    &lt;LoginForm
+      error={error}
+      onLogin={async (values) =&gt; {
+        try {
+          await signIn(values);
+        } catch {
+          setError(&quot;ログインできませんでした。入力内容を確認してください。&quot;);
+        }
+      }}
+    /&gt;</code></pre></article><h2>判断してみる</h2><p>検索語が変わるたびに Effect で表示行を state にコピーする？</p><details><summary>答えと理由を読む</summary><p>名簿と検索語からその場で計算できます。外部との同期も購読の後片付けも必要ありません。</p></details><footer><a href="https://react.dev/learn/you-might-not-need-an-effect">出典 · React 公式</a>　／　<a href="#hooks">次へ · カスタム Hook と状態の共有</a></footer></section><section id="hooks" hidden><h1 tabindex="-1">カスタム Hook と状態の共有</h1><p class="intro">Hook は複数の部品で同じ手続きを使う方法です。内部に useState を書いた Hook を2か所で呼ぶと、それぞれが独立した値を持ちます。</p><div class="flow"><span>認証に成功</span><b aria-hidden="true">→</b><span>一つのストアを更新</span><b aria-hidden="true">→</b><span>購読する部品に反映</span></div><p>useSession はモジュールで一度作った Zustand ストアを読みます。同じ認証状態が見える理由は、この共通の保存先にあります。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>同じ Hook を呼んでも、各部品の useState は独立します。</p><p class="route">入力欄の値 ｜ 一覧の値</p><pre><code>// SearchBox と Results の両方で呼ぶ
+const [term, setTerm] = useSearch();
+// useSearch 内部に useState がある</code></pre></div><div><h3>改善後</h3><p>共通の親に値を置き、入力欄と結果一覧に同じ値を渡します。</p><p class="route">親の値 → 入力欄・一覧</p><pre><code>// 親が一つの検索語を持つ
+const [term, setTerm] = useState(&quot;&quot;);
+&lt;SearchBox value={term} onChange={setTerm} /&gt;
+&lt;Results term={term} /&gt;</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="hooks"><p>「検索欄に Ada を入力」を押し、入力欄と結果一覧がどの検索語を読んでいるか確かめます。</p><div class="controls"><button type="button" data-act="0">検索欄に Ada を入力</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>create で保存先を作り、認証結果で更新する</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/auth/hooks/useSession.ts#L5">src/features/auth/hooks/useSession.ts</a><pre><code>export const useSession = create&lt;{ authenticated: boolean }&gt;(() =&gt; ({
+  authenticated: false,
+}));
+export async function restoreSession() {
+  useSession.setState(await getSession());
+}
+export async function signIn(values: Credentials) {
+  useSession.setState(await loginSession(values));
+}
+export async function signOut() {
+  useSession.setState(await logoutSession());
+}</code></pre></article><h2>判断してみる</h2><p>検索欄と結果一覧に分けた2部品が、それぞれ useState を持つ検索 Hook を呼ぶと連動する？</p><details><summary>答えと理由を読む</summary><p>各部品が別々の検索語を持ちます。連動させるには共通の親に検索語を一つ持ち、値と変更用関数を子に渡します。</p></details><footer><a href="https://react.dev/learn/reusing-logic-with-custom-hooks">出典 · React 公式</a>　／　<a href="#components">次へ · 親と子の責務</a></footer></section><section id="components" hidden><h1 tabindex="-1">親と子の責務</h1><p class="intro">名簿の編集を、フォームの入力と、名簿への保存に分けて読みます。</p><div class="flow"><span>UserForm が値を検証</span><b aria-hidden="true">→</b><span>onSave で親に渡す</span><b aria-hidden="true">→</b><span>UsersPage が保存して閉じる</span></div><p>フォームはどのAPIに送るかを知らなくても入力を扱えます。どの人を編集しているかを知る親が、保存後の画面を決めます。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>子が先に閉じると、サーバーで保存に失敗しても下書きが消えます。</p><p class="route">送信 → 即座に閉じる → 結果</p><pre><code>// 子が保存完了を待たずに閉じる
+onSave(values);
+onClose();</code></pre></div><div><h3>改善後</h3><p>子は入力を渡し、編集対象を持つ親が成功を確認して閉じます。</p><p class="route">送信 → 結果 → 成功時に閉じる</p><pre><code>// 親が保存結果を受け取る
+save.mutate(values, {
+  onSuccess: () =&gt; setEditor(null)
+});</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="components"><p>「保存に失敗」を押します。入力を残して再試行できるかを確認し、次に「保存に成功」を試してください。</p><div class="controls"><button type="button" data-act="0">保存に失敗</button><button type="button" data-act="1">保存に成功</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>子が受け取る入力値とコールバック</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/users/components/UserForm.tsx#L5">src/features/users/components/UserForm.tsx</a><pre><code>export function UserForm({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial?: UserInput;
+  onSave: (input: UserInput) =&gt; Promise&lt;void&gt;;
+  onCancel: () =&gt; void;
+}) {</code></pre></article><article><p><strong>親が保存先と成功時の処理を選ぶ</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L62">src/pages/UsersPage.tsx</a><pre><code>          onSave={async (input) =&gt; {
+            await save
+              .mutateAsync(
+                { id: editor === &quot;new&quot; ? undefined : editor.id, input },
+                { onSuccess: () =&gt; setEditor(null) },
+              )
+              .catch(() =&gt; {});
+          }}
+        /&gt;
+      )}
+      {editor &amp;&amp; save.isError &amp;&amp; &lt;p role=&quot;alert&quot;&gt;保存できませんでした。&lt;/p&gt;}
+    &lt;/&gt;
+  );</code></pre></article><h2>判断してみる</h2><p>キャンセルで編集画面を閉じる処理は、どちらが決める？</p><details><summary>答えと理由を読む</summary><p>ここに引用した初期実装では、子が onCancel で通知し、親が setEditor(null) で閉じます。切り替え確認を追加した名簿では、同じ通知で親が close アクションを送ります。</p></details><footer><a href="https://react.dev/learn/thinking-in-react">出典 · React 公式</a>　／　<a href="#refs">次へ · ref と state の使い分け</a></footer></section><section id="refs" hidden><h1 tabindex="-1">ref と state の使い分け</h1><p class="intro">検索語のように変わった結果を画面に表示したい値には state を使います。DOM要素を覚えておき、あとで操作したい場合には ref が候補です。</p><div class="flow"><span>編集ボタンを押す</span><b aria-hidden="true">→</b><span>起点のボタンを ref に記憶</span><b aria-hidden="true">→</b><span>閉じた後に focus()</span></div><p>下の実装は押した人の編集を開きます。将来フォーカスを戻す仕様を追加するなら、クリック時に event.currentTarget を ref.current に保存し、閉じた後にそのボタンをフォーカスする方法があります。これは拡張例です。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>ref を書き換えても描画は予約されず、次のレンダーまで画面に古い結果が残ります。</p><p class="route">ref を更新 → 画面は前のまま</p><pre><code>term.current = &quot;Ada&quot;;
+// ref への代入だけで処理を終了</code></pre></div><div><h3>改善後</h3><p>検索語を state に持たせると、変更に応じて画面を再計算できます。</p><p class="route">state を更新 → 再描画</p><pre><code>setTerm(&quot;Ada&quot;);
+// 次のレンダーで行を絞り込む</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="refs"><p>「検索語を Ada に変更」を押します。保持している値と、利用者に描画された検索結果を比べてください。</p><div class="controls"><button type="button" data-act="0">検索語を Ada に変更</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>フォーカスを戻す起点になる編集ボタン</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/pages/UsersPage.tsx#L47">src/pages/UsersPage.tsx</a><pre><code>                aria-label={row.name + &quot;を編集&quot;}
+                onClick={() =&gt; openEditor(row)}
+              &gt;
+                編集
+              &lt;/button&gt;
+            &lt;/li&gt;
+          ))}
+        &lt;/ul&gt;</code></pre></article><h2>判断してみる</h2><p>検索語を ref.current にだけ保存すれば一覧は更新される？</p><details><summary>答えと理由を読む</summary><p>ref.current の書き換えだけでは再レンダーされません。絞り込み結果を表示する検索語は state に持ちます。</p></details><footer><a href="https://react.dev/learn/referencing-values-with-refs">出典 · React 公式</a>　／　<a href="#testing">次へ · 利用者の操作でテストする</a></footer></section><section id="testing" hidden><h1 tabindex="-1">利用者の操作でテストする</h1><p class="intro">テストでも、利用者が画面で見つけられる名前や役割を手掛かりにします。</p><div class="flow"><span>ログインボタンを探す</span><b aria-hidden="true">→</b><span>入力せずに押す</span><b aria-hidden="true">→</b><span>通知と送信回数を確認</span></div><p>このテストはログインという名前のボタンを押し、通知が現れるのを待ちます。さらに送信関数が呼ばれなかったことまで確認するので、エラーを出しながら誤って送信する不具合にも気付けます。</p><h2>同じ仕様を二つの書き方で比べる</h2><div class="comparison"><div><h3>改善前</h3><p>クラス名を変えると、同じボタンを利用者が押せてもテストは失敗します。</p><p class="route">CSSクラス → 要素を検索</p><pre><code>const button = container.querySelector(&quot;.login&quot;);
+expect(button).toBeTruthy();</code></pre></div><div><h3>改善後</h3><p>役割と名前を手掛かりにすると、利用者が目的のボタンを見つけられるかを確認できます。</p><p class="route">役割 ＋ 読み上げ名 → 要素を検索</p><pre><code>const button = screen.getByRole(&quot;button&quot;, {
+  name: &quot;ログイン&quot;
+});</code></pre></div></div><h2>この場で試す</h2><div class="experiment" data-demo="testing"><p>「CSSクラスを変更」で、見た目の変更にどちらのテストが耐えられるか確認します。「ボタン名を変更」するとどの契約が変わりますか。</p><div class="controls"><button type="button" data-act="0">CSSクラスを変更</button><button type="button" data-act="1">ボタン名を変更</button><button type="button" data-act="reset">最初に戻す</button></div><div class="results" aria-live="polite"><div><b>改善前の結果</b><output></output></div><div><b>改善後の結果</b><output></output></div></div></div><h2>実装を読む</h2><article><p><strong>getByRole は現在あるボタン、findByRole は後から現れる通知を探す</strong></p><a href="https://github.com/takashi-hash/react-best-practices/blob/f2eb161/src/features/auth/components/LoginForm.test.tsx#L1">src/features/auth/components/LoginForm.test.tsx</a><pre><code>import { expect, it, vi } from &quot;vitest&quot;;
+import { fireEvent, render, screen } from &quot;@testing-library/react&quot;;
+import { LoginForm } from &quot;./LoginForm&quot;;
+it(&quot;入力不足の送信を止める&quot;, async () =&gt; {
+  const submit = vi.fn();
+  render(&lt;LoginForm onLogin={submit} /&gt;);
+  fireEvent.click(screen.getByRole(&quot;button&quot;, { name: &quot;ログイン&quot; }));
+  expect(await screen.findByRole(&quot;alert&quot;)).toBeTruthy();
+  expect(submit).not.toHaveBeenCalled();
+});</code></pre></article><h2>判断してみる</h2><p>ボタンのCSSクラス名だけを変更したら、このテストを直す？</p><details><summary>答えと理由を読む</summary><p>役割と名前が同じなら変更は不要です。フォームの内部構造が変わっても、利用者に約束した振る舞いを検証できます。</p></details><footer><a href="https://testing-library.com/docs/queries/about/">出典 · Testing Library</a>　／　<a href="https://github.com/takashi-hash/react-best-practices/raw/refs/heads/main/docs/directory-spa-course.html">次の実習：名簿SPAを空のフォルダから作る（HTMLを保存）</a></footer></section></main><script>// These small models isolate the state transitions shown in the code excerpts.
+for (const panel of document.querySelectorAll('[data-demo]')) {
+  function start() {
+    const users = ['Bob', 'Ada'];
+    let query = '', cached = users.slice(), count = 0, other = 0, submitted = false;
+    let draft = 'A', person = 'A', open = true, renamed = false, restyled = false;
+    return function compare(action) {
+      const clicked = action !== null;
+      switch (panel.dataset.demo) {
+        case 'purity': {
+          const before = users.slice(), after = users.slice();
+          const left = clicked ? before.sort() : before;
+          const right = clicked ? [...after].sort() : after;
+          return [[left,before],[right,after]].map(([rows,source]) => '表示：'+rows.join('・')+'\n元の名簿：'+source.join('・'));
+        }
+        case 'constants': {
+          const limit = clicked ? 5 : 20;
+          return [limit,20].map(n => '名簿の表示：'+n+' 件\n履歴の保存：'+limit+' 件');
+        }
+        case 'state': {
+          const rows = () => users.filter(name => name.startsWith(query));
+          if (action === 0) { query = 'A'; cached = rows(); }
+          if (action === 1 && !users.includes('Amy')) users.push('Amy');
+          return [cached,rows()].map(names => '検索語：'+(query||'空欄')+'\n表示：'+names.join('・'));
+        }
+        case 'updates':
+          if (clicked) { const snapshot = count; count = snapshot+1; count = snapshot+1; other = [n=>n+1,n=>n+1].reduce((n,update)=>update(n),other); }
+          return [count,other].map(n=>'件数：'+n);
+        case 'keys':
+          if (action === 0 && person === 'A') draft = 'A（未保存）';
+          if (action === 1) person = 'B';
+          return [draft,person==='B'?'B':draft].map(value=>'編集対象：'+person+'\n入力欄：'+value);
+        case 'effects':
+          if (action === 0) { if (!submitted) count++; submitted=true; other++; }
+          if (action === 1 && submitted) count++;
+          return [count,other].map(n=>'認証リクエスト：'+n+' 回');
+        case 'hooks':
+        case 'refs':
+          if (clicked) query='Ada';
+          return ['',query].map((rendered,i)=>panel.dataset.demo==='hooks'
+            ? '入力欄：'+(query||'空欄')+'\n一覧が使う検索語：'+(rendered||'空欄')+'\n表示：'+(rendered?'Ada':'Bob・Ada')
+            : '保持した値：'+(query||'空欄')+'\n描画された一覧：'+(rendered?'Ada':'Bob・Ada'));
+        case 'components':
+          if (clicked) submitted=true;
+          if (action===1) open=false;
+          return [submitted?'閉じた（下書きなし）':'編集中（下書きあり）',open?(submitted?'保存失敗・編集中（再試行可）':'編集中（下書きあり）'):'保存成功・閉じた'];
+        case 'testing': {
+          if(action===0) restyled=true;
+          if(action===1) renamed=true;
+          const button=document.createElement('button');
+          button.className=restyled?'primary':'login';
+          button.textContent=renamed?'続ける':'ログイン';
+          return [button.matches('.login'),button.matches('button')&&button.textContent==='ログイン'].map(found=>'ボタン名：'+button.textContent+'\nクラス：'+button.className+'\n'+(found?'成功：見つかった':'失敗：見つからない'));
+        }
+      }
+    };
+  }
+  let compare=start();
+  function render(action) {
+    const values=compare(action);
+    panel.querySelectorAll('output').forEach((output,i)=>output.textContent=values[i]);
+    if(panel.dataset.demo==='keys'&&action===1)panel.querySelector('[data-act="0"]').disabled=true;
+    if(action===null)panel.querySelector('[data-act="0"]').disabled=false;
+  }
+  panel.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-act]');
+    if(!button)return;
+    if(button.dataset.act==='reset'){compare=start();render(null);}
+    else render(Number(button.dataset.act));
+  });
+  render(null);
+}
+</script><script>const topics=document.querySelector('nav'),menu=document.querySelector('#menu');menu.onclick=()=>menu.setAttribute('aria-expanded',String(topics.classList.toggle('open')));function show(){const sections=[...document.querySelectorAll('main section')],active=sections.find(s=>s.id===location.hash.slice(1))||sections[0];for(const s of sections)s.hidden=s!==active;for(const a of topics.querySelectorAll('a')){if(a.hash==='#'+active.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}topics.classList.remove('open');menu.setAttribute('aria-expanded','false');const heading=active.querySelector('h1');document.title=heading.textContent+'｜React 設計実習帳';heading.focus({preventScroll:true});window.scrollTo(0,0)}document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();if(location.hash!==a.hash)history.pushState(null,'',a.hash);show()});onhashchange=show;show()</script></html>
