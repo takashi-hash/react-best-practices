@@ -222,3 +222,7 @@ react-best-practices/
 ## ライセンス
 
 本プロジェクトで作成したコード、教材本文、図版、演習サンプルは [MIT License](LICENSE.md) で提供します。第三者の著作物には各権利者のライセンスが適用されます。同梱の Mock Service Worker の著作権表示と許諾文は [MSW-LICENSE.md](public/MSW-LICENSE.md) に記載しています。
+
+## サーバー認証の演習
+
+[Better Authで名簿APIを保護する](docs/examples/better-auth-server/README.md)
